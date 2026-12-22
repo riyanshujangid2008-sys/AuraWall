@@ -1406,6 +1406,60 @@
               </div>
               <textarea id="wg-note-text" class="win-input wg-textarea" rows="5" placeholder="Write a desktop note or reminder…"></textarea>
             </div>
+
+            <div class="win-card wg-card">
+              <div class="wg-card-head">
+                <div class="setting-title">Battery &amp; Power</div>
+                <label class="win-toggle"><input type="checkbox" id="wg-show-battery" checked /><span class="win-toggle-track"></span></label>
+              </div>
+              <div class="wg-metric-pills">
+                <div class="wg-mpill"><span>Power</span><strong id="wg-live-bat">AC</strong></div>
+                <div class="wg-mpill"><span>Drive C:</span><strong id="wg-live-disk">-- GB</strong></div>
+                <div class="wg-mpill"><span>Used</span><strong id="wg-live-disk-pct">--%</strong></div>
+              </div>
+              <div class="setting-desc">Real Win32 battery %, charging state, and AC power status.</div>
+            </div>
+
+            <div class="win-card wg-card">
+              <div class="wg-card-head">
+                <div class="setting-title">Storage (Drive C:)</div>
+                <label class="win-toggle"><input type="checkbox" id="wg-show-disk" checked /><span class="win-toggle-track"></span></label>
+              </div>
+              <div class="setting-desc">Live free &amp; total disk space bar on your desktop.</div>
+              <div class="monitor-row">
+                <label for="wg-layout">Overlay Layout</label>
+                <select class="win-select" id="wg-layout">
+                  <option value="bento">Bento Grid (2 Columns)</option>
+                  <option value="single">Compact Stack (1 Column)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="win-card wg-card">
+              <div class="wg-card-head">
+                <div class="setting-title">Mini Calendar</div>
+                <label class="win-toggle"><input type="checkbox" id="wg-show-calendar" checked /><span class="win-toggle-track"></span></label>
+              </div>
+              <div class="setting-desc">Translucent monthly calendar highlighting today with your active AuraWall theme.</div>
+              <div class="wg-card-head" style="margin-top:6px;">
+                <div class="setting-title">Daily Focus Quote</div>
+                <label class="win-toggle"><input type="checkbox" id="wg-show-quote" /><span class="win-toggle-track"></span></label>
+              </div>
+              <div class="wg-card-head" style="margin-top:4px;">
+                <div class="setting-title">Pomodoro Focus Timer</div>
+                <label class="win-toggle"><input type="checkbox" id="wg-show-pomodoro" /><span class="win-toggle-track"></span></label>
+              </div>
+              <div class="setting-desc">25m Focus / 5m Break countdown (turn off Click-Through to click Start/Pause on desktop).</div>
+            </div>
+
+            <div class="win-card wg-card">
+              <div class="wg-card-head">
+                <div class="setting-title">To-Do Checklist</div>
+                <label class="win-toggle"><input type="checkbox" id="wg-show-todo" /><span class="win-toggle-track"></span></label>
+              </div>
+              <div class="setting-desc">One task per line. Start a line with <code>[x]</code> to mark it done.</div>
+              <textarea id="wg-todo-text" class="win-input wg-textarea" rows="4" placeholder="[x] Install AuraWall&#10;Add custom wallpapers"></textarea>
+            </div>
           </div>
         </div>
       </main>

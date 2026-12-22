@@ -55,6 +55,30 @@ pub struct SystemMetrics {
     pub ram_percent: u32,
     /// System uptime in whole seconds.
     pub uptime_secs: u64,
+    /// Battery percentage (`0..=100`, or `255` when no battery / unknown).
+    pub battery_percent: u8,
+    /// True when connected to AC power.
+    pub on_ac_power: bool,
+    /// True when battery is actively charging.
+    pub battery_charging: bool,
+    /// True when a physical system battery is present.
+    pub has_battery: bool,
+    /// C: drive free space in GiB.
+    pub disk_free_gb: f32,
+    /// C: drive total space in GiB.
+    pub disk_total_gb: f32,
+    /// C: drive used percentage (`0..=100`).
+    pub disk_used_percent: u32,
+}
+
+#[repr(C)]
+struct SystemPowerStatus {
+    ac_line_status: u8,
+    battery_flag: u8,
+    battery_life_percent: u8,
+    system_status_flag: u8,
+    battery_life_time: u32,
+    battery_full_life_time: u32,
 }
 
 #[repr(C)]
@@ -91,6 +115,13 @@ unsafe extern "system" {
         idle_time: *mut FileTime,
         kernel_time: *mut FileTime,
         user_time: *mut FileTime,
+    ) -> i32;
+    fn GetSystemPowerStatus(status: *mut SystemPowerStatus) -> i32;
+    fn GetDiskFreeSpaceExW(
+        directory: *const u16,
+        free_bytes_avail: *mut u64,
+        total_bytes: *mut u64,
+        total_free_bytes: *mut u64,
     ) -> i32;
 }
 
@@ -155,12 +186,67 @@ impl MetricsSampler {
         // SAFETY: `GetTickCount64` takes no parameters and has no preconditions.
         let uptime_secs = unsafe { GetTickCount64() } / 1000;
 
+        let mut pwr = SystemPowerStatus {
+            ac_line_status: 255,
+            battery_flag: 128,
+            battery_life_percent: 255,
+            system_status_flag: 0,
+            battery_life_time: u32::MAX,
+            battery_full_life_time: u32::MAX,
+        };
+        // SAFETY: `pwr` is a valid stack `SystemPowerStatus` output buffer.
+        let pwr_ok = unsafe { GetSystemPowerStatus(&mut pwr) } != 0;
+        let has_battery = pwr_ok && (pwr.battery_flag & 128) == 0 && pwr.battery_life_percent <= 100;
+        let on_ac_power = pwr_ok && pwr.ac_line_status == 1;
+        let battery_charging = pwr_ok && (pwr.battery_flag & 8) != 0;
+        let battery_percent = if has_battery {
+            pwr.battery_life_percent
+        } else {
+            255
+        };
+
+        let drive_w: [u16; 4] = [b'C' as u16, b':' as u16, b'\\' as u16, 0];
+        let mut free_avail: u64 = 0;
+        let mut disk_total: u64 = 0;
+        let mut disk_free: u64 = 0;
+        // SAFETY: `drive_w` is NUL-terminated UTF-16 and all three output pointers are valid.
+        let disk_ok = unsafe {
+            GetDiskFreeSpaceExW(
+                drive_w.as_ptr(),
+                &mut free_avail,
+                &mut disk_total,
+                &mut disk_free,
+            )
+        } != 0;
+        let (disk_free_gb, disk_total_gb, disk_used_percent) = if disk_ok && disk_total > 0 {
+            let total = disk_total as f32 / (1024.0 * 1024.0 * 1024.0);
+            let free = free_avail as f32 / (1024.0 * 1024.0 * 1024.0);
+            let used_pct =
+                ((disk_total.saturating_sub(free_avail) as f64 / disk_total as f64) * 100.0)
+                    .round()
+                    .clamp(0.0, 100.0) as u32;
+            (
+                (free * 10.0).round() / 10.0,
+                (total * 10.0).round() / 10.0,
+                used_pct,
+            )
+        } else {
+            (0.0, 0.0, 0)
+        };
+
         SystemMetrics {
             cpu_percent,
             ram_used_gb: (used_gb * 10.0).round() / 10.0,
             ram_total_gb: (total_gb * 10.0).round() / 10.0,
             ram_percent: ram_pct,
             uptime_secs,
+            battery_percent,
+            on_ac_power,
+            battery_charging,
+            has_battery,
+            disk_free_gb,
+            disk_total_gb,
+            disk_used_percent,
         }
     }
 }
@@ -185,6 +271,7 @@ pub struct WidgetOverlay {
     click_through: bool,
     position: String,
     scale_percent: u32,
+    layout: String,
 }
 
 impl WidgetOverlay {
@@ -215,7 +302,11 @@ impl WidgetOverlay {
             return Err("RegisterClassW(widgets) failed".to_string());
         }
 
-        let (x, y, w, h) = compute_overlay_rect(&settings.position, settings.scale_percent);
+        let (x, y, w, h) = compute_overlay_rect(
+            &settings.position,
+            settings.scale_percent,
+            &settings.layout,
+        );
         let mut ex_style = WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_LAYERED;
         if settings.click_through {
             ex_style |= WS_EX_TRANSPARENT;
@@ -299,6 +390,7 @@ impl WidgetOverlay {
             click_through: settings.click_through,
             position: settings.position.clone(),
             scale_percent: settings.scale_percent,
+            layout: settings.layout.clone(),
         })
     }
 
@@ -310,12 +402,20 @@ impl WidgetOverlay {
 
     /// Updates position and size if the anchor or scale changed.
     pub fn reposition(&mut self, settings: &WidgetSettings) {
-        if self.position == settings.position && self.scale_percent == settings.scale_percent {
+        if self.position == settings.position
+            && self.scale_percent == settings.scale_percent
+            && self.layout == settings.layout
+        {
             return;
         }
         self.position = settings.position.clone();
         self.scale_percent = settings.scale_percent;
-        let (x, y, w, h) = compute_overlay_rect(&settings.position, settings.scale_percent);
+        self.layout = settings.layout.clone();
+        let (x, y, w, h) = compute_overlay_rect(
+            &settings.position,
+            settings.scale_percent,
+            &settings.layout,
+        );
         // SAFETY: `self.hwnd` is exclusively owned by this live overlay instance.
         unsafe {
             let _ = SetWindowPos(self.hwnd, Some(HWND_BOTTOM), x, y, w, h, SWP_NOACTIVATE);
@@ -357,11 +457,12 @@ impl Drop for WidgetOverlay {
     }
 }
 
-fn compute_overlay_rect(position: &str, scale_percent: u32) -> (i32, i32, i32, i32) {
+fn compute_overlay_rect(position: &str, scale_percent: u32, layout: &str) -> (i32, i32, i32, i32) {
     let scale = (scale_percent.clamp(75, 140) as f32) / 100.0;
-    let w = (360.0 * scale).round() as i32;
-    let h = (480.0 * scale).round() as i32;
-    let margin = 28;
+    let is_bento = layout == "bento";
+    let base_w = if is_bento { 560.0 } else { 350.0 };
+    let base_h = if is_bento { 700.0 } else { 760.0 };
+    let margin = 24;
     let monitors = enumerate_monitors().unwrap_or_default();
     let mon = monitors
         .iter()
@@ -375,6 +476,8 @@ fn compute_overlay_rect(position: &str, scale_percent: u32) -> (i32, i32, i32, i
             m.bounds.height() as i32,
         )
     });
+    let w = (base_w * scale).round().min((mw - 48) as f32) as i32;
+    let h = (base_h * scale).round().min((mh - 88) as f32) as i32;
     let x = match position {
         "top-left" | "bottom-left" => left + margin,
         "center" => left + (mw - w) / 2,

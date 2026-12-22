@@ -132,6 +132,22 @@ pub struct WidgetSettings {
     pub opacity_percent: u32,
     /// Pass mouse clicks straight through the widget overlay to desktop icons.
     pub click_through: bool,
+    /// Enable live Battery & Power widget (Win32 GetSystemPowerStatus).
+    pub show_battery: bool,
+    /// Enable live Storage / Drive Space widget (C: free/total GB).
+    pub show_disk: bool,
+    /// Enable Mini Monthly Calendar widget with today highlighted.
+    pub show_calendar: bool,
+    /// Enable Focus / Pomodoro Countdown Timer widget (25m / 5m).
+    pub show_pomodoro: bool,
+    /// Enable persistent Daily To-Do Checklist widget.
+    pub show_todo: bool,
+    /// Newline-separated checklist items (`[x] Done item` for completed).
+    pub todo_text: String,
+    /// Enable Daily Focus Quote widget (works 100% offline).
+    pub show_quote: bool,
+    /// Layout mode (`"single"` column stack or `"bento"` 2-column grid).
+    pub layout: String,
 }
 
 impl Default for WidgetSettings {
@@ -142,7 +158,7 @@ impl Default for WidgetSettings {
             clock_24h: false,
             clock_seconds: true,
             clock_show_date: true,
-            clock_style: "glass".to_string(),
+            clock_style: "neon".to_string(),
             show_system: true,
             show_notes: false,
             note_text: "Welcome to AuraWall!".to_string(),
@@ -150,8 +166,17 @@ impl Default for WidgetSettings {
             greeting_name: String::new(),
             position: "top-right".to_string(),
             scale_percent: 100,
-            opacity_percent: 70,
+            opacity_percent: 68,
             click_through: true,
+            show_battery: true,
+            show_disk: true,
+            show_calendar: true,
+            show_pomodoro: false,
+            show_todo: false,
+            todo_text: "[x] Install AuraWall\nCustomize glass widgets\nPick a favorite wallpaper"
+                .to_string(),
+            show_quote: false,
+            layout: "bento".to_string(),
         }
     }
 }

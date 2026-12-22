@@ -8,7 +8,7 @@
     :root {
       --accent: #38bdf8;
       --accent-2: #818cf8;
-      --alpha: 0.7;
+      --alpha: 0.68;
       --scale: 1;
     }
     * { box-sizing: border-box; }
@@ -25,25 +25,41 @@
     }
     .stack {
       padding: 10px;
-      display: flex;
-      flex-direction: column;
+      display: grid;
+      grid-template-columns: 1fr;
       gap: 10px;
       transform-origin: top left;
       transform: scale(var(--scale));
     }
+    .stack.is-bento {
+      grid-template-columns: 1fr 1fr;
+    }
+    .w-span2 {
+      grid-column: 1 / -1;
+    }
     .w-tile {
-      padding: 14px 16px;
+      padding: 13px 15px;
       border-radius: 16px;
-      background: rgba(12, 18, 30, var(--alpha));
+      background: rgba(11, 17, 30, var(--alpha));
       border: 1px solid rgba(255, 255, 255, 0.16);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 10px 28px rgba(0, 0, 0, 0.34);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 10px 26px rgba(0, 0, 0, 0.32);
     }
     .w-tile[hidden] { display: none !important; }
+    .w-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
     .w-greeting {
       font-size: 13px;
       font-weight: 600;
-      letter-spacing: 0.3px;
-      color: #e2e8f0;
+      color: #f1f5f9;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -57,7 +73,7 @@
       flex-shrink: 0;
     }
     .w-clock-time {
-      font-size: 46px;
+      font-size: 42px;
       font-weight: 700;
       line-height: 1.05;
       letter-spacing: -1px;
@@ -75,46 +91,72 @@
       box-shadow: none;
       text-shadow: 0 4px 20px rgba(0, 0, 0, 0.65);
     }
-    .w-clock-date {
-      margin-top: 4px;
-      font-size: 12.5px;
-      color: rgba(226, 232, 240, 0.78);
-      letter-spacing: 0.4px;
-    }
-    .w-sec { font-size: 20px; font-weight: 500; opacity: 0.72; margin-left: 4px; }
-    .w-ampm { font-size: 14px; font-weight: 600; color: var(--accent); margin-left: 6px; }
-    .w-sys-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
+    .w-clock-date { margin-top: 4px; font-size: 12px; color: rgba(226, 232, 240, 0.8); }
+    .w-sec { font-size: 18px; font-weight: 500; opacity: 0.72; margin-left: 4px; }
+    .w-ampm { font-size: 13px; font-weight: 600; color: var(--accent); margin-left: 6px; }
+    .w-sys-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
     .w-stat {
-      padding: 8px 10px;
+      padding: 7px 9px;
       border-radius: 10px;
       background: rgba(255, 255, 255, 0.06);
       border: 1px solid rgba(255, 255, 255, 0.09);
     }
-    .w-stat-k { font-size: 10px; letter-spacing: 0.9px; text-transform: uppercase; color: rgba(226, 232, 240, 0.6); }
-    .w-stat-v { font-family: "Cascadia Mono", Consolas, monospace; font-size: 15px; font-weight: 700; margin-top: 2px; }
+    .w-stat-k { font-size: 9.5px; letter-spacing: 0.9px; text-transform: uppercase; color: rgba(226, 232, 240, 0.6); }
+    .w-stat-v { font-family: "Cascadia Mono", Consolas, monospace; font-size: 15px; font-weight: 700; margin-top: 1px; }
     .w-bar { margin-top: 5px; height: 4px; border-radius: 99px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
     .w-bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 350ms ease; }
-    .w-up { margin-top: 8px; font-family: "Cascadia Mono", Consolas, monospace; font-size: 11px; color: rgba(226, 232, 240, 0.72); }
-    .w-note-title { font-size: 10.5px; letter-spacing: 1px; text-transform: uppercase; color: var(--accent); font-weight: 600; margin-bottom: 5px; }
-    .w-note-body { font-size: 13px; line-height: 1.45; white-space: pre-wrap; color: #f1f5f9; word-break: break-word; }
+    .w-sub { margin-top: 6px; font-family: "Cascadia Mono", Consolas, monospace; font-size: 10.5px; color: rgba(226, 232, 240, 0.72); }
+    /* Calendar */
+    .w-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-size: 10.5px; }
+    .w-cal-dow { font-size: 9px; color: rgba(226, 232, 240, 0.5); font-weight: 600; padding-bottom: 2px; }
+    .w-cal-day { padding: 3px 0; border-radius: 6px; color: rgba(241, 245, 249, 0.85); font-variant-numeric: tabular-nums; }
+    .w-cal-day.is-today {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #06121e;
+      font-weight: 800;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.45);
+    }
+    /* To-Do */
+    .w-todo-list { display: flex; flex-direction: column; gap: 5px; }
+    .w-todo-item { display: flex; align-items: center; gap: 7px; font-size: 12px; color: #f1f5f9; }
+    .w-todo-item.is-done { opacity: 0.55; text-decoration: line-through; }
+    .w-chk { width: 12px; height: 12px; border-radius: 4px; border: 1.5px solid var(--accent); flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 9px; color: #06121e; font-weight: 900; }
+    .w-todo-item.is-done .w-chk { background: var(--accent); }
+    /* Quote */
+    .w-quote-txt { font-size: 12.5px; font-style: italic; line-height: 1.45; color: #f1f5f9; }
+    .w-quote-auth { margin-top: 5px; font-size: 10.5px; color: var(--accent); font-weight: 600; }
+    /* Notes */
+    .w-note-body { font-size: 12.5px; line-height: 1.42; white-space: pre-wrap; color: #f1f5f9; word-break: break-word; }
+    /* Pomodoro */
+    .w-pomo-time { font-family: "Cascadia Mono", Consolas, monospace; font-size: 28px; font-weight: 700; color: #f8fafc; line-height: 1.1; }
+    .w-pomo-btns { display: flex; gap: 6px; margin-top: 7px; }
+    .w-pomo-btn {
+      flex: 1;
+      height: 24px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .w-pomo-btn:hover { background: rgba(56, 189, 248, 0.28); border-color: var(--accent); }
   </style>
 </head>
 <body>
-  <div class="stack" id="stack">
-    <div class="w-tile" id="w-greeting" hidden>
+  <div class="stack is-bento" id="stack">
+    <div class="w-tile w-span2" id="w-greeting" hidden>
       <div class="w-greeting"><span class="w-dot"></span><span id="w-greeting-text">Good morning</span></div>
     </div>
 
-    <div class="w-tile w-clock-tile" id="w-clock">
+    <div class="w-tile w-clock-tile w-span2" id="w-clock">
       <div class="w-clock-time"><span id="w-hm">--:--</span><span class="w-sec" id="w-sec"></span><span class="w-ampm" id="w-ampm"></span></div>
       <div class="w-clock-date" id="w-date"></div>
     </div>
 
     <div class="w-tile" id="w-system">
+      <div class="w-head"><span>System</span><span id="w-up-short">0m</span></div>
       <div class="w-sys-grid">
         <div class="w-stat">
           <div class="w-stat-k">CPU</div>
@@ -127,25 +169,143 @@
           <div class="w-bar"><div class="w-bar-fill" id="w-ram-bar" style="width:0%"></div></div>
         </div>
       </div>
-      <div class="w-up" id="w-up">RAM 0 / 0 GB · Uptime 0m</div>
+      <div class="w-sub" id="w-up">0 / 0 GB</div>
     </div>
 
-    <div class="w-tile" id="w-notes" hidden>
-      <div class="w-note-title">Quick Note</div>
+    <div class="w-tile" id="w-calendar" hidden>
+      <div class="w-head"><span id="w-cal-month">Calendar</span><span id="w-cal-yr"></span></div>
+      <div class="w-cal-grid" id="w-cal-grid"></div>
+    </div>
+
+    <div class="w-tile" id="w-battery" hidden>
+      <div class="w-head"><span>Power</span><span id="w-pwr-mode">AC</span></div>
+      <div class="w-stat-v" id="w-bat-val" style="font-size:22px;">AC Power</div>
+      <div class="w-bar"><div class="w-bar-fill" id="w-bat-bar" style="width:100%"></div></div>
+      <div class="w-sub" id="w-bat-sub">Plugged in</div>
+    </div>
+
+    <div class="w-tile" id="w-disk" hidden>
+      <div class="w-head"><span>Drive C:</span><span id="w-disk-pct">0%</span></div>
+      <div class="w-stat-v" id="w-disk-free" style="font-size:20px;">0 GB Free</div>
+      <div class="w-bar"><div class="w-bar-fill" id="w-disk-bar" style="width:0%"></div></div>
+      <div class="w-sub" id="w-disk-sub">0 GB total</div>
+    </div>
+
+    <div class="w-tile" id="w-pomodoro" hidden>
+      <div class="w-head"><span>Focus Timer</span><span id="w-pomo-mode">FOCUS</span></div>
+      <div class="w-pomo-time" id="w-pomo-time">25:00</div>
+      <div class="w-pomo-btns">
+        <button class="w-pomo-btn" id="w-pomo-toggle">Start</button>
+        <button class="w-pomo-btn" id="w-pomo-reset">Reset</button>
+      </div>
+    </div>
+
+    <div class="w-tile" id="w-todo" hidden>
+      <div class="w-head"><span>To-Do</span><span id="w-todo-count">0/0</span></div>
+      <div class="w-todo-list" id="w-todo-list"></div>
+    </div>
+
+    <div class="w-tile w-span2" id="w-notes" hidden>
+      <div class="w-head"><span>Quick Note</span><span></span></div>
       <div class="w-note-body" id="w-note-body"></div>
+    </div>
+
+    <div class="w-tile w-span2" id="w-quote" hidden>
+      <div class="w-head"><span>Daily Focus</span><span></span></div>
+      <div class="w-quote-txt" id="w-quote-txt"></div>
+      <div class="w-quote-auth" id="w-quote-auth"></div>
     </div>
   </div>
   <script>
-    let cfg = { showClock: true, clock24h: false, clockSeconds: true, clockShowDate: true, clockStyle: "glass", showSystem: true, showNotes: false, noteText: "", showGreeting: true, greetingName: "", opacityPercent: 70, scalePercent: 100 };
+    const QUOTES = [
+      ["Focus on being productive instead of busy.", "Tim Ferriss"],
+      ["Small consistent steps build extraordinary things.", "AuraWall"],
+      ["Simplicity is the ultimate sophistication.", "Leonardo da Vinci"],
+      ["Done is better than perfect.", "Sheryl Sandberg"],
+      ["Clean workspace, clear mind, sharper work.", "AuraWall"],
+      ["Discipline beats motivation every single day.", "AuraWall"],
+      ["Build quietly. Let your work make the noise.", "AuraWall"],
+      ["Stay curious, stay fast, keep shipping.", "AuraWall"]
+    ];
+
+    let cfg = {
+      showClock: true, clock24h: false, clockSeconds: true, clockShowDate: true, clockStyle: "neon",
+      showSystem: true, showNotes: false, noteText: "", showGreeting: true, greetingName: "",
+      showBattery: true, showDisk: true, showCalendar: true, showPomodoro: false,
+      showTodo: false, todoText: "", showQuote: false, layout: "bento",
+      opacityPercent: 68, scalePercent: 100
+    };
+
+    let pomoSec = 25 * 60;
+    let pomoRunning = false;
+    let pomoBreak = false;
 
     function fmtUptime(s) {
       const d = Math.floor(s / 86400);
       const h = Math.floor((s % 86400) / 3600);
       const m = Math.floor((s % 3600) / 60);
-      if (d > 0) return `${d}d ${h}h ${m}m`;
+      if (d > 0) return `${d}d ${h}h`;
       if (h > 0) return `${h}h ${m}m`;
       return `${m}m`;
     }
+
+    function renderCalendar() {
+      const now = new Date();
+      const y = now.getFullYear(), m = now.getMonth(), today = now.getDate();
+      document.getElementById("w-cal-month").textContent = now.toLocaleDateString(undefined, { month: "short" });
+      document.getElementById("w-cal-yr").textContent = String(y);
+      const first = new Date(y, m, 1).getDay();
+      const days = new Date(y, m + 1, 0).getDate();
+      const grid = document.getElementById("w-cal-grid");
+      grid.innerHTML = "";
+      ["S","M","T","W","T","F","S"].forEach((d) => {
+        const el = document.createElement("div"); el.className = "w-cal-dow"; el.textContent = d; grid.appendChild(el);
+      });
+      for (let i = 0; i < first; i++) grid.appendChild(document.createElement("div"));
+      for (let d = 1; d <= days; d++) {
+        const el = document.createElement("div");
+        el.className = "w-cal-day" + (d === today ? " is-today" : "");
+        el.textContent = String(d);
+        grid.appendChild(el);
+      }
+    }
+
+    function renderTodo() {
+      const lines = String(cfg.todoText || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, 6);
+      const list = document.getElementById("w-todo-list");
+      list.innerHTML = "";
+      let done = 0;
+      lines.forEach((raw) => {
+        const isDone = /^\[(x|X)\]\s*/.test(raw);
+        if (isDone) done++;
+        const label = raw.replace(/^\[(x|X| )\]\s*/, "");
+        const row = document.createElement("div");
+        row.className = "w-todo-item" + (isDone ? " is-done" : "");
+        row.innerHTML = `<span class="w-chk">${isDone ? "✓" : ""}</span><span></span>`;
+        row.children[1].textContent = label;
+        list.appendChild(row);
+      });
+      document.getElementById("w-todo-count").textContent = `${done}/${lines.length}`;
+    }
+
+    function renderQuote() {
+      const now = new Date();
+      const dayOfYear = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000);
+      const q = QUOTES[dayOfYear % QUOTES.length];
+      document.getElementById("w-quote-txt").textContent = `"${q[0]}"`;
+      document.getElementById("w-quote-auth").textContent = `— ${q[1]}`;
+    }
+
+    function renderPomo() {
+      const mm = String(Math.floor(pomoSec / 60)).padStart(2, "0");
+      const ss = String(pomoSec % 60).padStart(2, "0");
+      document.getElementById("w-pomo-time").textContent = `${mm}:${ss}`;
+      document.getElementById("w-pomo-mode").textContent = pomoBreak ? "BREAK" : "FOCUS";
+      document.getElementById("w-pomo-toggle").textContent = pomoRunning ? "Pause" : "Start";
+    }
+
+    document.getElementById("w-pomo-toggle").addEventListener("click", () => { pomoRunning = !pomoRunning; renderPomo(); });
+    document.getElementById("w-pomo-reset").addEventListener("click", () => { pomoRunning = false; pomoBreak = false; pomoSec = 25 * 60; renderPomo(); });
 
     function renderClock() {
       const now = new Date();
@@ -163,33 +323,75 @@
       const hr = now.getHours();
       const base = hr < 12 ? "Good Morning" : (hr < 17 ? "Good Afternoon" : "Good Evening");
       document.getElementById("w-greeting-text").textContent = cfg.greetingName ? `${base}, ${cfg.greetingName}` : base;
+
+      if (pomoRunning) {
+        if (pomoSec > 0) pomoSec--;
+        else { pomoBreak = !pomoBreak; pomoSec = pomoBreak ? 5 * 60 : 25 * 60; }
+        renderPomo();
+      }
     }
 
     window.__awUpdateWidgets = function (nextCfg, metrics, accent) {
       if (nextCfg) cfg = Object.assign({}, cfg, nextCfg);
       if (accent) document.documentElement.style.setProperty("--accent", accent);
-      const alpha = Math.max(0.2, Math.min(0.95, (cfg.opacityPercent || 70) / 100));
+      const alpha = Math.max(0.2, Math.min(0.95, (cfg.opacityPercent || 68) / 100));
       document.documentElement.style.setProperty("--alpha", String(alpha));
       document.documentElement.style.setProperty("--scale", String((cfg.scalePercent || 100) / 100));
+      const stack = document.getElementById("stack");
+      stack.className = "stack" + (cfg.layout === "single" ? "" : " is-bento");
+
       document.getElementById("w-greeting").hidden = !cfg.showGreeting;
       const clk = document.getElementById("w-clock");
       clk.hidden = !cfg.showClock;
-      clk.className = "w-tile w-clock-tile " + (cfg.clockStyle === "neon" ? "is-neon" : (cfg.clockStyle === "minimal" ? "is-minimal" : ""));
+      clk.className = "w-tile w-clock-tile w-span2 " + (cfg.clockStyle === "neon" ? "is-neon" : (cfg.clockStyle === "minimal" ? "is-minimal" : ""));
       document.getElementById("w-system").hidden = !cfg.showSystem;
+      document.getElementById("w-calendar").hidden = !cfg.showCalendar;
+      document.getElementById("w-battery").hidden = !cfg.showBattery;
+      document.getElementById("w-disk").hidden = !cfg.showDisk;
+      document.getElementById("w-pomodoro").hidden = !cfg.showPomodoro;
+      document.getElementById("w-todo").hidden = !cfg.showTodo;
       document.getElementById("w-notes").hidden = !cfg.showNotes;
       document.getElementById("w-note-body").textContent = cfg.noteText || "Add a note in AuraWall → Widgets";
+      document.getElementById("w-quote").hidden = !cfg.showQuote;
+
       if (metrics) {
         const cpu = Math.round(metrics.cpuPercent || 0);
         const ram = Math.round(metrics.ramPercent || 0);
+        const up = fmtUptime(metrics.uptimeSecs || 0);
         document.getElementById("w-cpu").textContent = `${cpu}%`;
         document.getElementById("w-cpu-bar").style.width = `${cpu}%`;
         document.getElementById("w-ram").textContent = `${ram}%`;
         document.getElementById("w-ram-bar").style.width = `${ram}%`;
-        document.getElementById("w-up").textContent = `RAM ${(metrics.ramUsedGb || 0).toFixed(1)} / ${(metrics.ramTotalGb || 0).toFixed(1)} GB · Up ${fmtUptime(metrics.uptimeSecs || 0)}`;
+        document.getElementById("w-up-short").textContent = up;
+        document.getElementById("w-up").textContent = `${(metrics.ramUsedGb || 0).toFixed(1)} / ${(metrics.ramTotalGb || 0).toFixed(1)} GB`;
+
+        if (metrics.hasBattery) {
+          const bp = Math.max(0, Math.min(100, metrics.batteryPercent || 0));
+          document.getElementById("w-bat-val").textContent = `${bp}%${metrics.batteryCharging ? " ⚡" : ""}`;
+          document.getElementById("w-bat-bar").style.width = `${bp}%`;
+          document.getElementById("w-pwr-mode").textContent = metrics.onAcPower ? "AC" : "BAT";
+          document.getElementById("w-bat-sub").textContent = metrics.batteryCharging ? "Charging" : (metrics.onAcPower ? "Plugged in" : "On battery");
+        } else {
+          document.getElementById("w-bat-val").textContent = "AC Power";
+          document.getElementById("w-bat-bar").style.width = "100%";
+          document.getElementById("w-pwr-mode").textContent = "DESKTOP";
+          document.getElementById("w-bat-sub").textContent = "Continuous power";
+        }
+
+        const dp = Math.max(0, Math.min(100, metrics.diskUsedPercent || 0));
+        document.getElementById("w-disk-pct").textContent = `${dp}% used`;
+        document.getElementById("w-disk-free").textContent = `${(metrics.diskFreeGb || 0).toFixed(0)} GB Free`;
+        document.getElementById("w-disk-bar").style.width = `${dp}%`;
+        document.getElementById("w-disk-sub").textContent = `${(metrics.diskTotalGb || 0).toFixed(0)} GB total`;
       }
+
+      renderCalendar();
+      renderTodo();
+      renderQuote();
+      renderPomo();
       renderClock();
     };
-    renderClock();
+    renderCalendar(); renderQuote(); renderPomo(); renderClock();
     setInterval(renderClock, 1000);
   </script>
 </body>

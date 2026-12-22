@@ -4093,8 +4093,16 @@
       greetingName: g("wg-greeting-name").value || "",
       position: g("wg-position").value || "top-right",
       scalePercent: Number(g("wg-scale").value || 100),
-      opacityPercent: Number(g("wg-opacity").value || 70),
+      opacityPercent: Number(g("wg-opacity").value || 68),
       clickThrough: Boolean(g("wg-click-through").checked),
+      showBattery: g("wg-show-battery") ? Boolean(g("wg-show-battery").checked) : true,
+      showDisk: g("wg-show-disk") ? Boolean(g("wg-show-disk").checked) : true,
+      showCalendar: g("wg-show-calendar") ? Boolean(g("wg-show-calendar").checked) : true,
+      showPomodoro: g("wg-show-pomodoro") ? Boolean(g("wg-show-pomodoro").checked) : false,
+      showTodo: g("wg-show-todo") ? Boolean(g("wg-show-todo").checked) : false,
+      todoText: g("wg-todo-text") ? g("wg-todo-text").value || "" : "",
+      showQuote: g("wg-show-quote") ? Boolean(g("wg-show-quote").checked) : false,
+      layout: g("wg-layout") ? g("wg-layout").value || "bento" : "bento",
     };
   }
 
@@ -4130,6 +4138,11 @@
     g("wg-live-cpu").textContent = `${cpu}%`;
     g("wg-live-ram").textContent = `${ram}%`;
     g("wg-live-up").textContent = up;
+    if (g("wg-live-bat")) {
+      g("wg-live-bat").textContent = m.hasBattery ? `${m.batteryPercent}%${m.batteryCharging ? " ⚡" : ""}` : "AC Power";
+    }
+    if (g("wg-live-disk")) g("wg-live-disk").textContent = `${(m.diskFreeGb || 0).toFixed(0)} GB`;
+    if (g("wg-live-disk-pct")) g("wg-live-disk-pct").textContent = `${m.diskUsedPercent || 0}%`;
     g("wg-prev-notes").hidden = !w.showNotes;
     g("wg-prev-note-txt").textContent = w.noteText || "Add a note above…";
     const op = Math.max(0.2, Math.min(0.95, (w.opacityPercent || 70) / 100));
@@ -4165,6 +4178,14 @@
     g("wg-opacity").value = String(w.opacityPercent || 70);
     g("wg-opacity-val").textContent = `${w.opacityPercent || 70}%`;
     g("wg-click-through").checked = w.clickThrough !== false;
+    if (g("wg-show-battery")) g("wg-show-battery").checked = w.showBattery !== false;
+    if (g("wg-show-disk")) g("wg-show-disk").checked = w.showDisk !== false;
+    if (g("wg-show-calendar")) g("wg-show-calendar").checked = w.showCalendar !== false;
+    if (g("wg-show-pomodoro")) g("wg-show-pomodoro").checked = Boolean(w.showPomodoro);
+    if (g("wg-show-todo")) g("wg-show-todo").checked = Boolean(w.showTodo);
+    if (g("wg-todo-text")) g("wg-todo-text").value = w.todoText || "";
+    if (g("wg-show-quote")) g("wg-show-quote").checked = Boolean(w.showQuote);
+    if (g("wg-layout")) g("wg-layout").value = w.layout || "bento";
     const setPct = (el) => {
       if (!el) return;
       const pct = ((Number(el.value) - Number(el.min)) / Math.max(1, Number(el.max) - Number(el.min))) * 100;
@@ -4196,7 +4217,9 @@
     const ids = [
       "wg-enabled", "wg-show-clock", "wg-clock-24h", "wg-clock-seconds", "wg-clock-date",
       "wg-clock-style", "wg-show-system", "wg-show-notes", "wg-note-text", "wg-show-greeting",
-      "wg-greeting-name", "wg-position", "wg-scale", "wg-opacity", "wg-click-through"
+      "wg-greeting-name", "wg-position", "wg-scale", "wg-opacity", "wg-click-through",
+      "wg-show-battery", "wg-show-disk", "wg-show-calendar", "wg-show-pomodoro",
+      "wg-show-todo", "wg-todo-text", "wg-show-quote", "wg-layout"
     ];
     ids.forEach((id) => {
       const el = document.getElementById(id);
