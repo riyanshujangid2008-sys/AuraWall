@@ -12,16 +12,30 @@ use raw_window_handle::{
     HandleError, HasWindowHandle, RawWindowHandle, Win32WindowHandle, WindowHandle,
 };
 use serde::Serialize;
-use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, WPARAM};
+use windows::Win32::Foundation::{COLORREF, HINSTANCE, HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DestroyWindow, HWND_BOTTOM, RegisterClassW, SW_HIDE,
-    SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SetWindowPos, UnregisterClassW, WNDCLASSW, WS_EX_LAYERED,
-    WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT, WS_POPUP,
+    CreateWindowExW, DefWindowProcW, DestroyWindow, HWND_BOTTOM, LWA_ALPHA, RegisterClassW,
+    SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SetLayeredWindowAttributes, SetWindowPos,
+    UnregisterClassW, WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
+    WS_EX_TRANSPARENT, WS_POPUP,
 };
 use windows::core::PCWSTR;
-use wry::{Rect, Theme, WebContext, WebView, WebViewBuilder, WebViewBuilderExtWindows};
 use wry::dpi::{PhysicalPosition, PhysicalSize};
+use wry::{Rect, Theme, WebContext, WebView, WebViewBuilder, WebViewBuilderExtWindows};
+
+#[repr(C)]
+struct WidgetDwmMargins {
+    left: i32,
+    right: i32,
+    top: i32,
+    bottom: i32,
+}
+
+#[link(name = "dwmapi")]
+unsafe extern "system" {
+    fn DwmExtendFrameIntoClientArea(hwnd: HWND, margins: *const WidgetDwmMargins) -> i32;
+}
 
 use crate::protocol::{PreviewRegistry, serve_ui_request};
 
@@ -225,6 +239,19 @@ impl WidgetOverlay {
             )
         }
         .map_err(|e| format!("CreateWindowExW(widgets) failed: {e}"))?;
+
+        // SAFETY: Initialize layered window alpha to 255 (otherwise WS_EX_LAYERED defaults to 0 /
+        // invisible) and extend DWM glass across the client area for crisp WebView2 transparency.
+        let margins = WidgetDwmMargins {
+            left: -1,
+            right: -1,
+            top: -1,
+            bottom: -1,
+        };
+        unsafe {
+            let _ = SetLayeredWindowAttributes(hwnd, COLORREF(0), 255, LWA_ALPHA);
+            let _ = DwmExtendFrameIntoClientArea(hwnd, &margins);
+        }
 
         let data_dir = std::env::var_os("LOCALAPPDATA")
             .map(std::path::PathBuf::from)

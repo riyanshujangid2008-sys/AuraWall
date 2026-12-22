@@ -285,7 +285,7 @@ impl SystemTrayIcon {
         let hinstance = HINSTANCE(hmodule.0);
 
         let class_id = NEXT_TRAY_CLASS_ID.fetch_add(1, Ordering::Relaxed);
-        let class_name_wide = encode_wide(&format!("FrameRustTrayMsgWin_{class_id}"));
+        let class_name_wide = encode_wide(&format!("AuraWallTrayMsgWin_{class_id}"));
 
         let wc = WNDCLASSW {
             lpfnWndProc: Some(tray_wnd_proc),
