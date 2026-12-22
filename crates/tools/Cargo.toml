@@ -1,0 +1,24 @@
+[package]
+name = "frame-tools"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+frame-audio = { path = "../audio" }
+frame-pkg = { path = "../pkg" }
+frame-render = { path = "../render" }
+frame-scene = { path = "../scene" }
+
+[target.'cfg(any(windows, target_os = "linux"))'.dependencies]
+frame-desktop-host = { path = "../desktop-host" }
+ctrlc = "3.5.4"
+frame-video = { path = "../video" }
+
+[target.'cfg(windows)'.dependencies]
+frame-web = { path = "../web" }
+serde_json = "1.0.157"

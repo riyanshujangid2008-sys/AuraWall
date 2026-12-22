@@ -1,0 +1,32 @@
+# Contributing to frame-rust
+
+Contributions, bug reports, and rendering fixes are welcome.
+
+## Development Setup
+
+- **OS:** Windows 10 or Windows 11 (x64)
+- **Toolchain:** Stable Rust (edition 2024) + MSVC Build Tools
+- **Run checks:**
+
+```powershell
+cargo xtask ci
+```
+
+`cargo xtask ci` runs formatting (`cargo fmt --all -- --check`), strict Clippy (`--workspace --all-targets -- -D warnings`), and the full workspace test suite (`cargo test --workspace`). Pull requests should pass all three checks.
+
+For experimental Linux headless development, see [Linux setup](docs/linux.md).
+On Linux, `cargo xtask ci` runs Clippy and tests for the supported packages using the committed lockfile. The Windows-only UI and web crates remain workspace members.
+
+## Pull Request Workflow
+
+- **Fork and branch:** Fork this repository and open a dedicated feature branch (`fix/...` or `feat/...`) in your fork rather than committing directly to `main`.
+- **Coordinate larger changes:** Comment on the relevant issue before starting substantial work so two people do not duplicate effort.
+- **Stay up to date:** Rebase or merge the latest `main` and run `cargo xtask ci` before opening or updating a PR.
+- **Allow maintainer edits:** Keep *"Allow edits by maintainers"* checked on your PR so small merge conflicts can be resolved cleanly.
+
+## Important Rules
+
+- **Clean-room implementations only:** Do not copy or port code from GPL-licensed projects (such as `linux-wallpaperengine`) or disassemble/patch third-party binaries. `frame-rust` is dual-licensed under `MIT OR Apache-2.0`.
+- **No copyrighted assets:** Never commit Wallpaper Engine assets, default shaders, Workshop wallpapers, or proprietary SDK binaries to git. Keep local test fixtures inside gitignored directories.
+- **Unsafe & Win32 hygiene:** Every `unsafe` block must include a `// SAFETY:` comment explaining its invariants (enforced by Clippy). Wrap Win32/COM handles in RAII types with `Drop`.
+- **Keep PRs focused:** One fix or feature per PR makes review much faster. For visual or UI changes, include a before/after screenshot if possible.

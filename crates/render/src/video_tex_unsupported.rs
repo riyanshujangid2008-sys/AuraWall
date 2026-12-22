@@ -1,0 +1,29 @@
+//! Embedded MP4 texture decoding requires Windows Media Foundation.
+
+use crate::{GpuContext, GpuTexture};
+
+pub enum VideoTexturePlayer {}
+
+impl VideoTexturePlayer {
+    pub fn from_mp4_bytes(
+        _gpu: &GpuContext,
+        _mp4_bytes: &[u8],
+        _flags_raw: u32,
+        _label: &str,
+    ) -> Result<(Self, GpuTexture), String> {
+        Err("embedded MP4 video textures are unsupported on this platform".into())
+    }
+
+    pub fn request_time(&self, _time_sec: f32) {
+        match *self {}
+    }
+
+    pub fn upload_ready(
+        &self,
+        _gpu: &GpuContext,
+        _encoder: &mut wgpu::CommandEncoder,
+        _target: &GpuTexture,
+    ) {
+        match *self {}
+    }
+}
