@@ -187,7 +187,8 @@ impl UiSession {
 
         let webview = WebViewBuilder::new_with_web_context(&mut web_context)
             .with_bounds(bounds)
-            .with_background_color((14, 17, 23, 255))
+            .with_transparent(true)
+            .with_background_color((0, 0, 0, 0))
             .with_devtools(devtools)
             .with_default_context_menus(devtools)
             .with_browser_accelerator_keys(devtools)

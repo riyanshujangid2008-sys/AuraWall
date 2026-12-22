@@ -11,8 +11,8 @@ use windows::Win32::System::Threading::{
 use windows::Win32::UI::WindowsAndMessaging::{ASFW_ANY, AllowSetForegroundWindow};
 use windows::core::PCWSTR;
 
-const DEFAULT_MUTEX_NAME: &str = "Local\\frame-rust-ui-single-instance-v1";
-const DEFAULT_ACTIVATE_EVENT_NAME: &str = "Local\\frame-rust-ui-activate-v1";
+const DEFAULT_MUTEX_NAME: &str = "Local\\aurawall-ui-single-instance-v1";
+const DEFAULT_ACTIVATE_EVENT_NAME: &str = "Local\\aurawall-ui-activate-v1";
 
 /// RAII guard holding the per-user single-instance mutex and window-activation event.
 pub struct SingleInstanceGuard {

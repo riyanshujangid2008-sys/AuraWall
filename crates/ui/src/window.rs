@@ -53,8 +53,21 @@ static NEXT_UI_CLASS_ID: AtomicUsize = AtomicUsize::new(1);
 const MIN_WINDOW_WIDTH: i32 = 960;
 const MIN_WINDOW_HEIGHT: i32 = 640;
 const DWMWCP_ROUND_VAL: u32 = 2;
-const DWMSBT_MAINWINDOW_VAL: u32 = 2;
+const DWMSBT_TRANSIENTWINDOW_VAL: u32 = 3;
 const WA_INACTIVE: usize = 0;
+
+#[repr(C)]
+struct DwmMargins {
+    left: i32,
+    right: i32,
+    top: i32,
+    bottom: i32,
+}
+
+#[link(name = "dwmapi")]
+unsafe extern "system" {
+    fn DwmExtendFrameIntoClientArea(hwnd: HWND, margins: *const DwmMargins) -> i32;
+}
 
 /// Windows system accent color palette adapted for dark-mode WinUI 3 readability.
 #[derive(Debug, Clone, Serialize)]
@@ -137,11 +150,11 @@ impl UiWindow {
         let icon_big = OwnedIcon::from_png(APP_LOGO_PNG, 48);
         let icon_small = OwnedIcon::from_png(APP_LOGO_PNG, 16);
 
-        // SAFETY: Standard Win32 cursor, fallback icon, and solid `#202020` Windows 11 dark brush.
+        // SAFETY: Standard Win32 cursor, fallback icon, and black brush (0x00000000 = DWM glass transparent).
         let (cursor, fallback_icon, bg_brush) = unsafe {
             let cursor = LoadCursorW(None, IDC_ARROW).unwrap_or_default();
             let icon = LoadIconW(None, IDI_APPLICATION).unwrap_or_default();
-            let bg = CreateSolidBrush(COLORREF(0x0020_2020));
+            let bg = CreateSolidBrush(COLORREF(0x0000_0000));
             (cursor, icon, bg)
         };
         let class_icon = icon_big.as_ref().map_or(fallback_icon, |i| i.0);
@@ -624,12 +637,20 @@ impl Drop for UiWindow {
 fn apply_windows11_frame_styling(hwnd: HWND) {
     let dark = BOOL(1);
     let corner = DWMWCP_ROUND_VAL;
-    let backdrop = DWMSBT_MAINWINDOW_VAL;
-    // `#202020` in Win32 COLORREF (0x00BBGGRR) matching authentic Windows 11 dark Mica chrome.
-    let caption_color: u32 = 0x0020_2020;
-    let border_color: u32 = 0x0038_3838;
-    // SAFETY: DWM ignores unsupported attributes cleanly on Windows 10 builds.
+    let backdrop = DWMSBT_TRANSIENTWINDOW_VAL;
+    // Deep translucent-matching caption/border tones for Windows 11 Acrylic glass framing.
+    let caption_color: u32 = 0x0016_100B;
+    let border_color: u32 = 0x0038_2C22;
+    let glass_margins = DwmMargins {
+        left: -1,
+        right: -1,
+        top: -1,
+        bottom: -1,
+    };
+    // SAFETY: DWM ignores unsupported attributes cleanly on Windows 10 builds; `glass_margins`
+    // extends the DWM Acrylic glass sheet across the full client area.
     unsafe {
+        let _ = DwmExtendFrameIntoClientArea(hwnd, &glass_margins);
         let _ = DwmSetWindowAttribute(
             hwnd,
             DWMWA_USE_IMMERSIVE_DARK_MODE,

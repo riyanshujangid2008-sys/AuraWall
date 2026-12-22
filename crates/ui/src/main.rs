@@ -168,9 +168,7 @@ fn main() {
         match frame_ui::instance::SingleInstanceGuard::acquire() {
             Ok(Some(guard)) => Some(guard),
             Ok(None) => {
-                tracing::info!(
-                    "AuraWall is already running; signaled existing instance to focus"
-                );
+                tracing::info!("AuraWall is already running; signaled existing instance to focus");
                 return;
             }
             Err(err) => {
