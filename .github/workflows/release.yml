@@ -68,7 +68,7 @@ jobs:
       - name: Stage release files, build MSI installer, and package portable ZIP
         shell: pwsh
         run: |
-          $tag = if ("${{ github.ref_type }}" -eq "tag") { "${{ github.ref_name }}" } else { "v2.4.0" }
+          $tag = if ("${{ github.ref_type }}" -eq "tag") { "${{ github.ref_name }}" } else { "v1.0.0" }
           $ver = ($tag.TrimStart("v") -split "-")[0]
           New-Item -ItemType Directory -Force -Path dist/stage/bin | Out-Null
           Copy-Item target/release/frame-ui.exe dist/stage/AuraWall.exe

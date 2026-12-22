@@ -57,7 +57,7 @@
 
 ## Install & Run
 
-1. Download **`AuraWall-v2.4.0-win64-setup.msi`** (installer) or **`AuraWall-v2.4.0-win64-portable.zip`** from **[Releases](https://github.com/riyanshujangid2008-sys/AuraWall/releases)**.
+1. Download **`AuraWall-v1.0.0-win64-setup.msi`** (installer) or **`AuraWall-v1.0.0-win64-portable.zip`** from **[Releases](https://github.com/riyanshujangid2008-sys/AuraWall/releases)**.
 2. Run **`AuraWall.exe`** — hardware video decoding (`bin\libmpv-2.dll`, LGPL-2.1) is included.
 3. Click **`Widgets`** in the floating dock to pin translucent Clock, System Monitor, or Notes onto your desktop, or press **`Ctrl+K`** to jump anywhere instantly.
 
