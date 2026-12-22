@@ -6,7 +6,7 @@
     Name="AuraWall"
     Manufacturer="AuraWall"
     Version="$(var.Version)"
-    UpgradeCode="A8F4D6C1-3B92-4E75-9D1C-5E2A7F8B4109"
+    UpgradeCode="7C9B3E41-6A54-4D18-9F02-8B31E2A7C590"
     Scope="perUser">
 
     <MajorUpgrade
@@ -40,6 +40,8 @@
 
     <Icon Id="AppIcon.ico" SourceFile="$(var.IconPath)" />
     <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/riyanshujangid2008-sys/AuraWall" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/riyanshujangid2008-sys/AuraWall/issues" />
 
     <StandardDirectory Id="LocalAppDataFolder">
       <Directory Id="ProgramsDir" Name="Programs">

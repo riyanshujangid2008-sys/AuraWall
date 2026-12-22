@@ -307,7 +307,7 @@ pub fn scan_wallpaper_library(
 
     // Automatically scan frame-rust's built-in Free Catalog (`catalog`) and external downloads (`downloads`) roots.
     #[cfg(not(target_os = "linux"))]
-    let app_root = std::env::var_os("LOCALAPPDATA").map(|p| PathBuf::from(p).join("frame-rust"));
+    let app_root = std::env::var_os("LOCALAPPDATA").map(|p| PathBuf::from(p).join("AuraWall"));
     #[cfg(target_os = "linux")]
     let app_root = crate::linux_paths::data_home().map(|p| p.join("frame-rust"));
     if let Some(app_root) = app_root {

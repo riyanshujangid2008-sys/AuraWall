@@ -48,6 +48,7 @@ const INDEX_HTML: &str = include_str!("../assets/index.html");
 const STYLES_CSS: &str = include_str!("../assets/styles.css");
 const APP_JS: &str = include_str!("../assets/app.js");
 const YOUTUBE_JS: &str = include_str!("../assets/youtube.js");
+const WIDGETS_HTML: &str = include_str!("../assets/widgets.html");
 
 /// Embedded Simplified Chinese translation catalog (served only when `zh-CN` is selected).
 pub const ZH_CN_JSON: &str = include_str!("../assets/i18n/zh-CN.json");
@@ -96,6 +97,7 @@ pub fn serve_ui_request(
 
     match trimmed {
         "" | "index.html" => text_response(StatusCode::OK, "text/html; charset=utf-8", INDEX_HTML),
+        "widgets.html" => text_response(StatusCode::OK, "text/html; charset=utf-8", WIDGETS_HTML),
         "styles.css" => text_response(StatusCode::OK, "text/css; charset=utf-8", STYLES_CSS),
         "app.js" => text_response(
             StatusCode::OK,
@@ -136,7 +138,7 @@ fn thumbnail_cache_dir() -> PathBuf {
     let base = std::env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
         .unwrap_or_else(std::env::temp_dir);
-    base.join("frame-rust").join("thumbs")
+    base.join("AuraWall").join("thumbs")
 }
 
 /// Computes a compact `<len>_<mtime_secs>` fingerprint for an on-disk preview image.

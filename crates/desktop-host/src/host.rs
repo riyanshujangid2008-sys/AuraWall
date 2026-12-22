@@ -471,7 +471,7 @@ fn create_observer_window(flags: &ObserverFlags) -> Result<(OwnedHwnd, WindowCla
     // SAFETY: `class_name_wide` was just registered against `hinstance`.
     let class_guard = unsafe { WindowClassGuard::new(class_name_wide, hinstance) };
 
-    let title_wide = to_wide_null("frame-rust-observer");
+    let title_wide = to_wide_null("AuraWall-observer");
     // Hidden top-level window (NOT `HWND_MESSAGE`) so it receives broadcast messages
     // like `WM_DISPLAYCHANGE`, `TaskbarCreated`, and `WM_POWERBROADCAST`.
     // SAFETY: Valid class name, title, and module handle.

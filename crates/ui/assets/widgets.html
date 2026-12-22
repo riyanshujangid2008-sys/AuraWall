@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AuraWall Widgets</title>
+  <style>
+    :root {
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --alpha: 0.7;
+      --scale: 1;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      overflow: hidden;
+      font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif;
+      color: #f8fafc;
+      user-select: none;
+    }
+    .stack {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transform-origin: top left;
+      transform: scale(var(--scale));
+    }
+    .w-tile {
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: rgba(12, 18, 30, var(--alpha));
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 10px 28px rgba(0, 0, 0, 0.34);
+    }
+    .w-tile[hidden] { display: none !important; }
+    .w-greeting {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .w-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 0 10px var(--accent);
+      flex-shrink: 0;
+    }
+    .w-clock-time {
+      font-size: 46px;
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: -1px;
+      font-variant-numeric: tabular-nums;
+    }
+    .w-clock-tile.is-neon .w-clock-time {
+      background: linear-gradient(135deg, #f8fafc 10%, var(--accent) 55%, var(--accent-2) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .w-clock-tile.is-minimal {
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.65);
+    }
+    .w-clock-date {
+      margin-top: 4px;
+      font-size: 12.5px;
+      color: rgba(226, 232, 240, 0.78);
+      letter-spacing: 0.4px;
+    }
+    .w-sec { font-size: 20px; font-weight: 500; opacity: 0.72; margin-left: 4px; }
+    .w-ampm { font-size: 14px; font-weight: 600; color: var(--accent); margin-left: 6px; }
+    .w-sys-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .w-stat {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+    .w-stat-k { font-size: 10px; letter-spacing: 0.9px; text-transform: uppercase; color: rgba(226, 232, 240, 0.6); }
+    .w-stat-v { font-family: "Cascadia Mono", Consolas, monospace; font-size: 15px; font-weight: 700; margin-top: 2px; }
+    .w-bar { margin-top: 5px; height: 4px; border-radius: 99px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+    .w-bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 350ms ease; }
+    .w-up { margin-top: 8px; font-family: "Cascadia Mono", Consolas, monospace; font-size: 11px; color: rgba(226, 232, 240, 0.72); }
+    .w-note-title { font-size: 10.5px; letter-spacing: 1px; text-transform: uppercase; color: var(--accent); font-weight: 600; margin-bottom: 5px; }
+    .w-note-body { font-size: 13px; line-height: 1.45; white-space: pre-wrap; color: #f1f5f9; word-break: break-word; }
+  </style>
+</head>
+<body>
+  <div class="stack" id="stack">
+    <div class="w-tile" id="w-greeting" hidden>
+      <div class="w-greeting"><span class="w-dot"></span><span id="w-greeting-text">Good morning</span></div>
+    </div>
+
+    <div class="w-tile w-clock-tile" id="w-clock">
+      <div class="w-clock-time"><span id="w-hm">--:--</span><span class="w-sec" id="w-sec"></span><span class="w-ampm" id="w-ampm"></span></div>
+      <div class="w-clock-date" id="w-date"></div>
+    </div>
+
+    <div class="w-tile" id="w-system">
+      <div class="w-sys-grid">
+        <div class="w-stat">
+          <div class="w-stat-k">CPU</div>
+          <div class="w-stat-v" id="w-cpu">0%</div>
+          <div class="w-bar"><div class="w-bar-fill" id="w-cpu-bar" style="width:0%"></div></div>
+        </div>
+        <div class="w-stat">
+          <div class="w-stat-k">RAM</div>
+          <div class="w-stat-v" id="w-ram">0%</div>
+          <div class="w-bar"><div class="w-bar-fill" id="w-ram-bar" style="width:0%"></div></div>
+        </div>
+      </div>
+      <div class="w-up" id="w-up">RAM 0 / 0 GB · Uptime 0m</div>
+    </div>
+
+    <div class="w-tile" id="w-notes" hidden>
+      <div class="w-note-title">Quick Note</div>
+      <div class="w-note-body" id="w-note-body"></div>
+    </div>
+  </div>
+  <script>
+    let cfg = { showClock: true, clock24h: false, clockSeconds: true, clockShowDate: true, clockStyle: "glass", showSystem: true, showNotes: false, noteText: "", showGreeting: true, greetingName: "", opacityPercent: 70, scalePercent: 100 };
+
+    function fmtUptime(s) {
+      const d = Math.floor(s / 86400);
+      const h = Math.floor((s % 86400) / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      if (d > 0) return `${d}d ${h}h ${m}m`;
+      if (h > 0) return `${h}h ${m}m`;
+      return `${m}m`;
+    }
+
+    function renderClock() {
+      const now = new Date();
+      let h = now.getHours();
+      const m = String(now.getMinutes()).padStart(2, "0");
+      const sec = String(now.getSeconds()).padStart(2, "0");
+      let ampm = "";
+      if (!cfg.clock24h) { ampm = h >= 12 ? "PM" : "AM"; h = h % 12 || 12; }
+      document.getElementById("w-hm").textContent = `${String(h).padStart(2, "0")}:${m}`;
+      document.getElementById("w-sec").textContent = cfg.clockSeconds ? `:${sec}` : "";
+      document.getElementById("w-ampm").textContent = ampm;
+      const dateEl = document.getElementById("w-date");
+      dateEl.hidden = !cfg.clockShowDate;
+      dateEl.textContent = now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+      const hr = now.getHours();
+      const base = hr < 12 ? "Good Morning" : (hr < 17 ? "Good Afternoon" : "Good Evening");
+      document.getElementById("w-greeting-text").textContent = cfg.greetingName ? `${base}, ${cfg.greetingName}` : base;
+    }
+
+    window.__awUpdateWidgets = function (nextCfg, metrics, accent) {
+      if (nextCfg) cfg = Object.assign({}, cfg, nextCfg);
+      if (accent) document.documentElement.style.setProperty("--accent", accent);
+      const alpha = Math.max(0.2, Math.min(0.95, (cfg.opacityPercent || 70) / 100));
+      document.documentElement.style.setProperty("--alpha", String(alpha));
+      document.documentElement.style.setProperty("--scale", String((cfg.scalePercent || 100) / 100));
+      document.getElementById("w-greeting").hidden = !cfg.showGreeting;
+      const clk = document.getElementById("w-clock");
+      clk.hidden = !cfg.showClock;
+      clk.className = "w-tile w-clock-tile " + (cfg.clockStyle === "neon" ? "is-neon" : (cfg.clockStyle === "minimal" ? "is-minimal" : ""));
+      document.getElementById("w-system").hidden = !cfg.showSystem;
+      document.getElementById("w-notes").hidden = !cfg.showNotes;
+      document.getElementById("w-note-body").textContent = cfg.noteText || "Add a note in AuraWall → Widgets";
+      if (metrics) {
+        const cpu = Math.round(metrics.cpuPercent || 0);
+        const ram = Math.round(metrics.ramPercent || 0);
+        document.getElementById("w-cpu").textContent = `${cpu}%`;
+        document.getElementById("w-cpu-bar").style.width = `${cpu}%`;
+        document.getElementById("w-ram").textContent = `${ram}%`;
+        document.getElementById("w-ram-bar").style.width = `${ram}%`;
+        document.getElementById("w-up").textContent = `RAM ${(metrics.ramUsedGb || 0).toFixed(1)} / ${(metrics.ramTotalGb || 0).toFixed(1)} GB · Up ${fmtUptime(metrics.uptimeSecs || 0)}`;
+      }
+      renderClock();
+    };
+    renderClock();
+    setInterval(renderClock, 1000);
+  </script>
+</body>
+</html>

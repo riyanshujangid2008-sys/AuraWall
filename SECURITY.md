@@ -8,7 +8,7 @@ Security fixes are applied to the latest `2.x` release on `main`.
 
 If you find a security issue (for example, path traversal in archive/package extraction, unsafe IPC handling, updater integrity, or Win32 privilege issues), please **do not open a public issue**.
 
-Report it privately using this repository's **Security Advisories** tab. Include steps to reproduce and the affected version so it can be verified and patched quickly.
+Report it privately using [GitHub Security Advisories](https://github.com/riyanshujangid2008-sys/AuraWall/security/advisories/new). Include steps to reproduce and the affected version so it can be verified and patched quickly.
 
 ## Release Integrity
 

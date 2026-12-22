@@ -29,7 +29,11 @@ use windows::Win32::Networking::WinHttp::{
 };
 use windows::core::PCWSTR;
 
-const USER_AGENT: &str = concat!("AuraWall/", env!("CARGO_PKG_VERSION"));
+const USER_AGENT: &str = concat!(
+    "AuraWall/",
+    env!("CARGO_PKG_VERSION"),
+    " (+https://github.com/riyanshujangid2008-sys/AuraWall)"
+);
 const MAX_JSON_BYTES: usize = 8 * 1024 * 1024;
 const MAX_WALLPAPER_DOWNLOAD_BYTES: usize = 150 * 1024 * 1024;
 
@@ -136,7 +140,7 @@ pub fn external_downloads_dir() -> PathBuf {
     let base = std::env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
         .unwrap_or_else(std::env::temp_dir);
-    base.join("frame-rust").join("downloads")
+    base.join("AuraWall").join("downloads")
 }
 
 /// Fetches one page from the requested external free wallpaper provider.

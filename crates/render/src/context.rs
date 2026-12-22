@@ -215,11 +215,11 @@ impl GpuContext {
         }
 
         let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
-            label: Some("frame-rust-device"),
+            label: Some("aurawall-device"),
             required_features,
             required_limits: wgpu::Limits::downlevel_defaults().using_resolution(adapter.limits()),
             default_queue: wgpu::QueueDescriptor {
-                label: Some("frame-rust-queue"),
+                label: Some("aurawall-queue"),
             },
             memory_hints: wgpu::MemoryHints::Manual {
                 suballocated_device_memory_block_size: (4 * 1024 * 1024)..(8 * 1024 * 1024),

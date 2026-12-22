@@ -253,7 +253,7 @@ impl WallpaperSupervisor {
         } else {
             let seq = self.next_event_seq;
             self.next_event_seq = self.next_event_seq.wrapping_add(1);
-            let name = format!("Local\\frame-rust-ready-{}-{seq}", std::process::id());
+            let name = format!("Local\\aurawall-ready-{}-{seq}", std::process::id());
             let ev = OwnedNamedEvent::create(&name);
             (ev.as_ref().map(|_| name), ev)
         };

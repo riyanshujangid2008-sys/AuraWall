@@ -1,1 +1,8 @@
 blank_issues_enabled: true
+contact_links:
+  - name: Releases & Downloads
+    url: https://github.com/riyanshujangid2008-sys/AuraWall/releases
+    about: Check if a newer release already includes a fix before opening a report.
+  - name: Repository
+    url: https://github.com/riyanshujangid2008-sys/AuraWall
+    about: AuraWall source code and documentation.

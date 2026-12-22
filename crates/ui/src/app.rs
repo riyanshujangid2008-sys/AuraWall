@@ -47,6 +47,7 @@ use crate::updater::{
     CURRENT_VERSION, UpdateCheckResult, UpdateDownloadProgress, check_for_updates,
     download_msi_with_progress, is_portable_install, launch_detached_msi_upgrade,
 };
+use crate::widgets::{MetricsSampler, SystemMetrics, WidgetOverlay};
 use crate::window::{
     UiWindow, WindowSyncEvent, WindowsAccentPalette, pick_folder_dialog,
     pick_wallpaper_file_dialog, pump_thread_messages, read_windows_accent_palette,
@@ -136,7 +137,7 @@ fn ui_webview_data_dir() -> PathBuf {
     let base = std::env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
         .unwrap_or_else(std::env::temp_dir);
-    base.join("frame-rust").join("webview-ui")
+    base.join("AuraWall").join("webview-ui")
 }
 
 impl Drop for UiSession {
@@ -318,6 +319,14 @@ impl UiSession {
         let _ = self.webview.evaluate_script(&script);
     }
 
+    fn push_metrics(&self, metrics: &SystemMetrics) {
+        let Ok(json) = serde_json::to_string(metrics) else {
+            return;
+        };
+        let script = format!("window.__awReceiveMetrics && window.__awReceiveMetrics({json});");
+        let _ = self.webview.evaluate_script(&script);
+    }
+
     fn push_workshop_page(&self, page: &WorkshopPageResult) {
         let Ok(json) = serde_json::to_string(page) else {
             return;
@@ -481,6 +490,9 @@ pub struct UiApp {
     single_instance: Option<SingleInstanceGuard>,
     pending_auto_resume: Option<(u8, Instant)>,
     auto_resume_retries_used: u8,
+    metrics_sampler: MetricsSampler,
+    last_metrics: SystemMetrics,
+    widget_overlay: Option<WidgetOverlay>,
     running: bool,
     // Dropped last so STA COM remains initialized until WebView2 and Win32 windows are torn down.
     _com: ComApartmentGuard,
@@ -632,6 +644,9 @@ impl UiApp {
             single_instance: None,
             pending_auto_resume: None,
             auto_resume_retries_used: 0,
+            metrics_sampler: MetricsSampler::default(),
+            last_metrics: SystemMetrics::default(),
+            widget_overlay: None,
             running: true,
             _com: com,
         };
@@ -662,6 +677,8 @@ impl UiApp {
             }
         }
 
+        app.last_metrics = app.metrics_sampler.sample();
+        app.sync_widget_overlay();
         app.sync_tray_tooltip();
 
         if !app.config.start_minimized {
@@ -1163,12 +1180,24 @@ impl UiApp {
                 }
             {
                 last_telemetry = Instant::now();
+                let need_metrics = self.widget_overlay.is_some()
+                    || self
+                        .session
+                        .as_ref()
+                        .is_some_and(|s| s.webview_visible && !s.window.is_minimized());
+                if need_metrics {
+                    self.last_metrics = self.metrics_sampler.sample();
+                }
+                if let Some(ref overlay) = self.widget_overlay {
+                    overlay.push_update(&self.settings.widgets, &self.last_metrics, &self.accent.base);
+                }
                 if let Some(ref session) = self.session
                     && session.webview_visible
                     && !session.window.is_minimized()
                 {
                     let status = self.supervisor.status(&self.settings);
                     session.push_status_only(&status);
+                    session.push_metrics(&self.last_metrics);
                 }
             }
 
@@ -1362,6 +1391,7 @@ impl UiApp {
             we_installed: self.we_installed,
             catalog: list_free_catalog(&installed_ids),
             update_info: self.latest_update.clone(),
+            system_metrics: self.last_metrics.clone(),
             toast,
         };
         session.push_state(&snapshot);
@@ -2723,7 +2753,7 @@ impl UiApp {
                     kind: "info".into(),
                     message: self.tr_ui(
                         "toast.checkingUpdates",
-                        "Standalone build — automatic remote updates are disabled",
+                        "Checking AuraWall GitHub for updates…",
                     ),
                 }));
                 std::thread::spawn(move || {
@@ -2800,6 +2830,50 @@ impl UiApp {
                             &[("path", path.as_str())],
                         ),
                     }));
+                }
+            }
+            UiRequest::UpdateWidgets { mut widgets } => {
+                widgets.scale_percent = widgets.scale_percent.clamp(75, 140);
+                widgets.opacity_percent = widgets.opacity_percent.clamp(20, 95);
+                self.settings.widgets = widgets;
+                let _ = self.settings.save(&self.config_path);
+                self.last_metrics = self.metrics_sampler.sample();
+                self.sync_widget_overlay();
+                self.push_state_to_ui(Some(UiToast {
+                    kind: "ok".into(),
+                    message: if self.settings.widgets.enabled {
+                        "Desktop widgets updated".into()
+                    } else {
+                        "Desktop widgets turned off (0 MB RAM)".into()
+                    },
+                }));
+            }
+        }
+    }
+
+    fn sync_widget_overlay(&mut self) {
+        if !self.settings.widgets.enabled {
+            self.widget_overlay = None;
+            return;
+        }
+        let recreate = self
+            .widget_overlay
+            .as_ref()
+            .is_some_and(|ov| ov.needs_recreate(&self.settings.widgets));
+        if recreate {
+            self.widget_overlay = None;
+        }
+        if let Some(ref mut ov) = self.widget_overlay {
+            ov.reposition(&self.settings.widgets);
+            ov.push_update(&self.settings.widgets, &self.last_metrics, &self.accent.base);
+        } else {
+            match WidgetOverlay::open(&self.settings.widgets, self.previews.clone()) {
+                Ok(ov) => {
+                    ov.push_update(&self.settings.widgets, &self.last_metrics, &self.accent.base);
+                    self.widget_overlay = Some(ov);
+                }
+                Err(err) => {
+                    tracing::warn!("failed to open AuraWall widget overlay: {err}");
                 }
             }
         }

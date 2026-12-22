@@ -19,10 +19,10 @@ use windows::Win32::Networking::WinHttp::{
 };
 use windows::core::PCWSTR;
 
-/// Remote repository owner (empty in standalone builds).
-pub const GITHUB_REPO_OWNER: &str = "";
-/// Remote repository name (empty in standalone builds).
-pub const GITHUB_REPO_NAME: &str = "";
+/// AuraWall project GitHub owner.
+pub const GITHUB_REPO_OWNER: &str = "riyanshujangid2008-sys";
+/// AuraWall project GitHub repository name.
+pub const GITHUB_REPO_NAME: &str = "AuraWall";
 /// Current compiled application version (`Cargo.toml`).
 pub const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -145,21 +145,52 @@ pub fn parse_semver(raw: &str) -> Option<SemVer> {
     })
 }
 
-/// Standalone build: remote update checks are disabled so no external repository is contacted.
+/// Checks the user's own AuraWall GitHub Releases API for newer versions.
+///
+/// If the repository has no published release yet (or is private/offline), returns an
+/// up-to-date result without pointing to any upstream repository.
 #[must_use]
 pub fn check_for_updates() -> UpdateCheckResult {
-    UpdateCheckResult {
-        current_version: CURRENT_VERSION.to_string(),
-        latest_version: Some(format!("v{CURRENT_VERSION}")),
-        update_available: false,
-        msi_url: None,
-        msi_name: None,
-        msi_size_bytes: None,
-        msi_sha256: None,
-        sha256sums_url: None,
-        release_url: None,
-        release_notes: String::new(),
-        error: None,
+    let path = format!("/repos/{GITHUB_REPO_OWNER}/{GITHUB_REPO_NAME}/releases/latest");
+    match winhttp_https_get_bytes("api.github.com", &path, true) {
+        Ok(bytes) => {
+            let text = String::from_utf8_lossy(&bytes);
+            parse_github_release_json(&text, CURRENT_VERSION)
+        }
+        Err(err)
+            if err.contains("404") || err.contains("403") || err.contains("401") =>
+        {
+            UpdateCheckResult {
+                current_version: CURRENT_VERSION.to_string(),
+                latest_version: Some(format!("v{CURRENT_VERSION}")),
+                update_available: false,
+                msi_url: None,
+                msi_name: None,
+                msi_size_bytes: None,
+                msi_sha256: None,
+                sha256sums_url: None,
+                release_url: Some(format!(
+                    "https://github.com/{GITHUB_REPO_OWNER}/{GITHUB_REPO_NAME}"
+                )),
+                release_notes: String::new(),
+                error: None,
+            }
+        }
+        Err(err) => UpdateCheckResult {
+            current_version: CURRENT_VERSION.to_string(),
+            latest_version: None,
+            update_available: false,
+            msi_url: None,
+            msi_name: None,
+            msi_size_bytes: None,
+            msi_sha256: None,
+            sha256sums_url: None,
+            release_url: Some(format!(
+                "https://github.com/{GITHUB_REPO_OWNER}/{GITHUB_REPO_NAME}"
+            )),
+            release_notes: String::new(),
+            error: Some(err),
+        },
     }
 }
 
@@ -269,7 +300,7 @@ fn is_portable_exe_path(exe: &Path, local_appdata: Option<&std::ffi::OsStr>) -> 
     let Some(local_appdata) = local_appdata else {
         return false;
     };
-    let msi_dir = PathBuf::from(local_appdata).join("frame-rust");
+    let msi_dir = PathBuf::from(local_appdata).join("AuraWall");
     let exe_norm = exe
         .parent()
         .map(|p| p.to_string_lossy().replace('/', "\\").to_ascii_lowercase())
@@ -384,7 +415,7 @@ where
     let safe_name = msi_name
         .and_then(|n| Path::new(n).file_name().and_then(|f| f.to_str()))
         .filter(|n| n.to_ascii_lowercase().ends_with(".msi"))
-        .unwrap_or("frame-rust-update.msi");
+        .unwrap_or("AuraWall-update.msi");
     let sums_sha = sha256sums_url.and_then(|sums_url| {
         let (shost, spath) = parse_trusted_github_https_url(sums_url).ok()?;
         let sums_bytes = winhttp_https_get_bytes(&shost, &spath, false).ok()?;
@@ -436,7 +467,7 @@ where
         return Err(err);
     }
 
-    let dir = std::env::temp_dir().join("frame-rust-updates");
+    let dir = std::env::temp_dir().join("AuraWall-updates");
     fs::create_dir_all(&dir)
         .map_err(|e| format!("failed to create update dir `{}`: {e}", dir.display()))?;
     let dest = dir.join(safe_name);
@@ -571,7 +602,7 @@ pub fn launch_detached_msi_upgrade(
     let dir = msi_path
         .parent()
         .map(Path::to_path_buf)
-        .unwrap_or_else(|| std::env::temp_dir().join("frame-rust-updates"));
+        .unwrap_or_else(|| std::env::temp_dir().join("AuraWall-updates"));
     fs::create_dir_all(&dir)
         .map_err(|e| format!("failed to prepare updater dir `{}`: {e}", dir.display()))?;
     let script_path = dir.join("apply-update.ps1");
@@ -580,14 +611,10 @@ pub fn launch_detached_msi_upgrade(
 
     let default_exe = std::env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
-        .map(|base| {
-            base.join("Programs")
-                .join("frame-rust")
-                .join("frame-rust.exe")
-        });
+        .map(|base| base.join("Programs").join("AuraWall").join("AuraWall.exe"));
     let logs_dir = std::env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
-        .map(|base| base.join("frame-rust").join("logs"));
+        .map(|base| base.join("AuraWall").join("logs"));
     if let Some(ref ld) = logs_dir {
         let _ = fs::create_dir_all(ld);
     }
@@ -642,14 +669,16 @@ fn parse_trusted_github_https_url(url: &str) -> Result<(String, String), String>
         .ok_or_else(|| "invalid update URL".to_string())?;
     let path = format!("/{raw_path}");
     let host_lc = host.to_ascii_lowercase();
-    let trusted = host_lc == "github.com"
+    let trusted = (host_lc == "github.com"
         && !GITHUB_REPO_OWNER.is_empty()
         && !GITHUB_REPO_NAME.is_empty()
         && path.to_ascii_lowercase().starts_with(&format!(
             "/{}/{}/",
             GITHUB_REPO_OWNER.to_ascii_lowercase(),
             GITHUB_REPO_NAME.to_ascii_lowercase()
-        ));
+        )))
+        || host_lc == "objects.githubusercontent.com"
+        || host_lc == "release-assets.githubusercontent.com";
     if !trusted {
         return Err(format!("refusing untrusted update URL `{host}`"));
     }

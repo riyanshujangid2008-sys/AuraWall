@@ -28,12 +28,12 @@ fn attach_parent_console_if_cli(args: &[String]) {
 fn init_logging() {
     let dir = frame_ui::logs_dir();
     let _ = std::fs::create_dir_all(&dir);
-    let log_path = dir.join("frame-rust.log");
+    let log_path = dir.join("aurawall.log");
     // Cap log file growth on startup so disk usage never exceeds ~2 MiB.
     if let Ok(meta) = std::fs::metadata(&log_path)
         && meta.len() > 2 * 1024 * 1024
     {
-        let backup = dir.join("frame-rust.prev.log");
+        let backup = dir.join("aurawall.prev.log");
         let _ = std::fs::rename(&log_path, &backup);
     }
 
@@ -203,7 +203,7 @@ fn show_fatal_error_dialog(err: &str) {
 
     let title: Vec<u16> = "AuraWall\0".encode_utf16().collect();
     let body_text = format!(
-        "AuraWall could not open its window:\n\n{err}\n\nMake sure Microsoft Edge WebView2 Runtime is installed and check %LOCALAPPDATA%\\frame-rust\\logs\\frame-rust.log."
+        "AuraWall could not open its window:\n\n{err}\n\nMake sure Microsoft Edge WebView2 Runtime is installed and check %LOCALAPPDATA%\\AuraWall\\logs\\aurawall.log."
     );
     let body: Vec<u16> = body_text.encode_utf16().chain(std::iter::once(0)).collect();
     // SAFETY: Both UTF-16 slices are NUL-terminated for the synchronous `MessageBoxW` call.

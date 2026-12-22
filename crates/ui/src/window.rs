@@ -144,7 +144,7 @@ impl UiWindow {
         let hinstance = HINSTANCE(hmodule.0);
 
         let class_id = NEXT_UI_CLASS_ID.fetch_add(1, Ordering::Relaxed);
-        let class_name_wide = encode_wide(&format!("FrameRustUiWindow_{class_id}"));
+        let class_name_wide = encode_wide(&format!("AuraWallUiWindow_{class_id}"));
         let title_wide = encode_wide(title);
 
         let icon_big = OwnedIcon::from_png(APP_LOGO_PNG, 48);

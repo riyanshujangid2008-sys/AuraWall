@@ -524,6 +524,7 @@
   }
 
   window.__frameReceiveState = function (snapshot) {
+    if (snapshot.systemMetrics) state.systemMetrics = snapshot.systemMetrics;
     if (snapshot.accent) applyWindowsAccent(snapshot.accent);
     state.library = snapshot.library || [];
     state.scannedRoots = snapshot.scannedRoots || [];
@@ -891,6 +892,7 @@
     renderDiscover();
     renderDisplays();
     renderSettings();
+    renderWidgetsView();
     renderStatusbar();
     updateFilterBadges();
   }
@@ -3011,6 +3013,7 @@
     document.getElementById("view-library").classList.toggle("is-active", isLib);
     document.getElementById("view-discover").classList.toggle("is-active", viewName === "discover");
     document.getElementById("view-youtube").classList.toggle("is-active", viewName === "youtube");
+    document.getElementById("view-widgets").classList.toggle("is-active", viewName === "widgets");
     document.getElementById("view-displays").classList.toggle("is-active", viewName === "displays");
     document.getElementById("view-settings").classList.toggle("is-active", viewName === "settings");
 
@@ -3022,6 +3025,8 @@
       if (window.__frameYouTubeTabOpened) window.__frameYouTubeTabOpened();
     } else if (viewName === "displays") {
       requestAnimationFrame(renderDisplays);
+    } else if (viewName === "widgets") {
+      renderWidgetsView();
     }
   }
 
@@ -4060,10 +4065,166 @@
     if (resetBtn) resetBtn.addEventListener("click", resetNetworkMonitor);
   }
 
+  // ── AuraWall Desktop Widgets Manager ──────────────────────────────────────
+  function fmtWgUptime(s) {
+    const d = Math.floor(s / 86400);
+    const h = Math.floor((s % 86400) / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    if (d > 0) return `${d}d ${h}h ${m}m`;
+    if (h > 0) return `${h}h ${m}m`;
+    return `${m}m`;
+  }
+
+  function currentWidgetDraft() {
+    const base = (state.settings && state.settings.widgets) || {};
+    const g = (id) => document.getElementById(id);
+    if (!g("wg-enabled")) return base;
+    return {
+      enabled: Boolean(g("wg-enabled").checked),
+      showClock: Boolean(g("wg-show-clock").checked),
+      clock24h: Boolean(g("wg-clock-24h").checked),
+      clockSeconds: Boolean(g("wg-clock-seconds").checked),
+      clockShowDate: Boolean(g("wg-clock-date").checked),
+      clockStyle: g("wg-clock-style").value || "glass",
+      showSystem: Boolean(g("wg-show-system").checked),
+      showNotes: Boolean(g("wg-show-notes").checked),
+      noteText: g("wg-note-text").value || "",
+      showGreeting: Boolean(g("wg-show-greeting").checked),
+      greetingName: g("wg-greeting-name").value || "",
+      position: g("wg-position").value || "top-right",
+      scalePercent: Number(g("wg-scale").value || 100),
+      opacityPercent: Number(g("wg-opacity").value || 70),
+      clickThrough: Boolean(g("wg-click-through").checked),
+    };
+  }
+
+  function renderWidgetsPreview(cfg) {
+    const w = cfg || currentWidgetDraft();
+    const m = state.systemMetrics || {};
+    const g = (id) => document.getElementById(id);
+    if (!g("wg-prev-clock")) return;
+    const now = new Date();
+    let h = now.getHours();
+    const min = String(now.getMinutes()).padStart(2, "0");
+    const sec = String(now.getSeconds()).padStart(2, "0");
+    let suf = "";
+    if (!w.clock24h) { suf = h >= 12 ? " PM" : " AM"; h = h % 12 || 12; }
+    g("wg-prev-time").textContent = `${String(h).padStart(2, "0")}:${min}${w.clockSeconds ? ":" + sec : ""}${suf}`;
+    const dEl = g("wg-prev-date");
+    dEl.hidden = !w.clockShowDate;
+    dEl.textContent = now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+    const clk = g("wg-prev-clock");
+    clk.hidden = !w.showClock;
+    clk.className = "wg-prev-tile " + (w.clockStyle === "neon" ? "is-neon" : (w.clockStyle === "minimal" ? "is-minimal" : ""));
+    const hr = now.getHours();
+    const gr = hr < 12 ? "Good Morning" : (hr < 17 ? "Good Afternoon" : "Good Evening");
+    g("wg-prev-greeting").hidden = !w.showGreeting;
+    g("wg-prev-greeting-txt").textContent = w.greetingName ? `${gr}, ${w.greetingName}` : gr;
+    g("wg-prev-system").hidden = !w.showSystem;
+    const cpu = Math.round(m.cpuPercent || 0);
+    const ram = Math.round(m.ramPercent || 0);
+    const up = fmtWgUptime(m.uptimeSecs || 0);
+    g("wg-prev-cpu").textContent = `${cpu}%`;
+    g("wg-prev-ram").textContent = `${ram}%`;
+    g("wg-prev-up").textContent = `${(m.ramUsedGb || 0).toFixed(1)} / ${(m.ramTotalGb || 0).toFixed(1)} GB · Up ${up}`;
+    g("wg-live-cpu").textContent = `${cpu}%`;
+    g("wg-live-ram").textContent = `${ram}%`;
+    g("wg-live-up").textContent = up;
+    g("wg-prev-notes").hidden = !w.showNotes;
+    g("wg-prev-note-txt").textContent = w.noteText || "Add a note above…";
+    const op = Math.max(0.2, Math.min(0.95, (w.opacityPercent || 70) / 100));
+    ["wg-prev-greeting", "wg-prev-clock", "wg-prev-system", "wg-prev-notes"].forEach((id) => {
+      const el = g(id);
+      if (!el) return;
+      if (id === "wg-prev-clock" && w.clockStyle === "minimal") {
+        el.style.background = "transparent";
+      } else {
+        el.style.background = `rgba(12, 18, 30, ${op})`;
+      }
+    });
+  }
+
+  function renderWidgetsView() {
+    const w = (state.settings && state.settings.widgets) || {};
+    const g = (id) => document.getElementById(id);
+    if (!g("wg-enabled")) return;
+    g("wg-enabled").checked = Boolean(w.enabled);
+    g("wg-show-clock").checked = w.showClock !== false;
+    g("wg-clock-24h").checked = Boolean(w.clock24h);
+    g("wg-clock-seconds").checked = w.clockSeconds !== false;
+    g("wg-clock-date").checked = w.clockShowDate !== false;
+    g("wg-clock-style").value = w.clockStyle || "glass";
+    g("wg-show-system").checked = w.showSystem !== false;
+    g("wg-show-notes").checked = Boolean(w.showNotes);
+    g("wg-note-text").value = w.noteText || "";
+    g("wg-show-greeting").checked = w.showGreeting !== false;
+    g("wg-greeting-name").value = w.greetingName || "";
+    g("wg-position").value = w.position || "top-right";
+    g("wg-scale").value = String(w.scalePercent || 100);
+    g("wg-scale-val").textContent = `${w.scalePercent || 100}%`;
+    g("wg-opacity").value = String(w.opacityPercent || 70);
+    g("wg-opacity-val").textContent = `${w.opacityPercent || 70}%`;
+    g("wg-click-through").checked = w.clickThrough !== false;
+    const setPct = (el) => {
+      if (!el) return;
+      const pct = ((Number(el.value) - Number(el.min)) / Math.max(1, Number(el.max) - Number(el.min))) * 100;
+      el.style.setProperty("--pct", `${pct}%`);
+    };
+    setPct(g("wg-scale"));
+    setPct(g("wg-opacity"));
+    renderWidgetsPreview(w);
+  }
+
+  window.__awReceiveMetrics = function (metrics) {
+    state.systemMetrics = metrics;
+    if (state.view === "widgets") renderWidgetsPreview(currentWidgetDraft());
+  };
+
+  function wireWidgetsAndRepo() {
+    const repoBtn = document.getElementById("btn-open-github-repo");
+    if (repoBtn) {
+      repoBtn.addEventListener("click", () => {
+        post({ cmd: "openExternalUrl", url: "https://github.com/riyanshujangid2008-sys/AuraWall" });
+      });
+    }
+    const applyBtn = document.getElementById("btn-wg-apply");
+    if (applyBtn) {
+      applyBtn.addEventListener("click", () => {
+        post({ cmd: "updateWidgets", widgets: currentWidgetDraft() });
+      });
+    }
+    const ids = [
+      "wg-enabled", "wg-show-clock", "wg-clock-24h", "wg-clock-seconds", "wg-clock-date",
+      "wg-clock-style", "wg-show-system", "wg-show-notes", "wg-note-text", "wg-show-greeting",
+      "wg-greeting-name", "wg-position", "wg-scale", "wg-opacity", "wg-click-through"
+    ];
+    ids.forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener("input", () => {
+        if (id === "wg-scale") document.getElementById("wg-scale-val").textContent = `${el.value}%`;
+        if (id === "wg-opacity") document.getElementById("wg-opacity-val").textContent = `${el.value}%`;
+        if (id === "wg-scale" || id === "wg-opacity") {
+          const pct = ((Number(el.value) - Number(el.min)) / Math.max(1, Number(el.max) - Number(el.min))) * 100;
+          el.style.setProperty("--pct", `${pct}%`);
+        }
+        renderWidgetsPreview(currentWidgetDraft());
+      });
+      el.addEventListener("change", () => {
+        renderWidgetsPreview(currentWidgetDraft());
+        if (id === "wg-enabled") post({ cmd: "updateWidgets", widgets: currentWidgetDraft() });
+      });
+    });
+    setInterval(() => {
+      if (state.view === "widgets") renderWidgetsPreview(currentWidgetDraft());
+    }, 1000);
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     captureI18nDefaults();
     wireEvents();
     wireNetworkMonitor();
+    wireWidgetsAndRepo();
     post({ cmd: "bootstrap" });
   });
 })();

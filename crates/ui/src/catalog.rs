@@ -41,7 +41,7 @@ pub fn catalog_install_root() -> PathBuf {
     let base = std::env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
         .unwrap_or_else(std::env::temp_dir);
-    base.join("frame-rust").join("catalog")
+    base.join("AuraWall").join("catalog")
 }
 
 /// Lists all built-in Free Open Catalog wallpapers, marking any already installed locally.

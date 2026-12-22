@@ -9,6 +9,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/riyanshujangid2008-sys/AuraWall/releases/latest"><img src="https://img.shields.io/github/v/release/riyanshujangid2008-sys/AuraWall?color=38bdf8&label=release" alt="Latest Release" /></a>
   <a href="LICENSE-MIT"><img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg" alt="License: MIT OR Apache-2.0" /></a>
   <img src="https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20(incl.%2024H2)-0078D4.svg" alt="Platform: Windows 10/11" />
   <img src="https://img.shields.io/badge/rust-edition%202024-orange.svg" alt="Rust Edition 2024" />
@@ -111,7 +112,7 @@ cargo build --release -p frame-ui -p frame-tools
 - **Complex Scene shaders & effects:** Compiling all 488 stock shaders to WGSL does not guarantee identical visuals on every Workshop item. Some multi-pass effects, custom GLSL shaders, or blending/lighting edge cases may look different from Wallpaper Engine.
 - **3D lighting, shadows & SSAO:** Real-time shadows and SSAO are simplified compared to native Wallpaper Engine and can be toggled off in Quality settings if a 3D scene renders artifacts.
 - **Live2D & Web boundaries:** Only Cubism 3/4/5 (`.model3.json` / `.moc3`) models are supported (legacy Cubism 2 `.moc` is not). Web wallpapers rely on documented WE Web APIs inside WebView2.
-- **Reporting broken wallpapers:** If a wallpaper renders incorrectly or fails to load, please open an issue in this repository with the Workshop ID (or file format) and a screenshot.
+- **Reporting broken wallpapers:** If a wallpaper renders incorrectly or fails to load, please open an [issue](https://github.com/riyanshujangid2008-sys/AuraWall/issues) with the Workshop ID (or file format) and a screenshot.
 
 ---
 
@@ -177,6 +178,7 @@ frame-rust/
 
 ## License, Attribution & Disclaimer
 
+- **Source repository:** [github.com/riyanshujangid2008-sys/AuraWall](https://github.com/riyanshujangid2008-sys/AuraWall)
 - **Dual-licensed** under [Apache-2.0](LICENSE-APACHE) or [MIT](LICENSE-MIT), at your option.
 - **Upstream attribution:** AuraWall is a redesigned and standalone fork based on the open-source `frame-rust` wallpaper engine (`MIT OR Apache-2.0`). Original copyright notices and third-party notices are preserved in [LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE), and [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).
 - **Clean-room & no proprietary assets:** No GPL code, Wallpaper Engine assets/shaders, or Live2D Cubism SDK binaries are bundled or redistributed.

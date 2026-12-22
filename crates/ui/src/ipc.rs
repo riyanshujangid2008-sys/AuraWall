@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use frame_desktop_host::MonitorInfo;
 use frame_scene::{
     AppRule, AppSettings, ComboOption, LibraryScanResult, NamedPlaylist, ProjectProperty,
-    WallpaperLibraryEntry, WallpaperType, normalize_wallpaper_key,
+    WallpaperLibraryEntry, WallpaperType, WidgetSettings, normalize_wallpaper_key,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -16,6 +16,7 @@ use crate::catalog::CatalogItem;
 use crate::sources::{ExternalSourceQuery, ExternalWallpaperItem};
 use crate::supervisor::SupervisorStatus;
 use crate::updater::UpdateCheckResult;
+use crate::widgets::SystemMetrics;
 use crate::window::WindowsAccentPalette;
 use crate::workshop::WorkshopQuery;
 
@@ -368,6 +369,11 @@ pub enum UiRequest {
         /// Folder path on disk.
         path: String,
     },
+    /// Persist and apply AuraWall desktop glass widget settings immediately.
+    UpdateWidgets {
+        /// Updated widget configuration.
+        widgets: WidgetSettings,
+    },
 }
 
 fn default_true_ipc() -> bool {
@@ -400,6 +406,8 @@ pub struct UiStateSnapshot {
     pub catalog: Vec<CatalogItem>,
     /// Latest auto-update check snapshot, if completed.
     pub update_info: Option<UpdateCheckResult>,
+    /// Live system resource metrics (CPU %, RAM GB/%, uptime).
+    pub system_metrics: SystemMetrics,
     /// Optional transient feedback banner message.
     pub toast: Option<UiToast>,
 }
@@ -599,6 +607,8 @@ pub struct UiSettingsDto {
     pub we_assets_override: Option<String>,
     /// Custom library folder paths.
     pub extra_library_dirs: Vec<String>,
+    /// Desktop glass widgets configuration.
+    pub widgets: WidgetSettings,
 }
 
 impl From<&AppSettings> for UiSettingsDto {
@@ -645,6 +655,7 @@ impl From<&AppSettings> for UiSettingsDto {
                 .iter()
                 .map(|p| p.to_string_lossy().into_owned())
                 .collect(),
+            widgets: s.widgets.clone(),
         }
     }
 }

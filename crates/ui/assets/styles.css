@@ -2897,3 +2897,138 @@ html, body {
   .folder-tab { align-items: center !important; justify-content: center !important; height: 46px !important; }
   .transport-group { grid-template-columns: 1fr 1fr; }
 }
+
+/* ── Wide Widgets Nav Tile & Desktop Widgets Manager View ───────────────── */
+.folder-tab-wide {
+  grid-column: 1 / -1 !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  height: 44px !important;
+  padding: 0 13px !important;
+  gap: 10px !important;
+}
+
+.wg-preview-stage {
+  position: relative;
+  min-height: 210px;
+  padding: 18px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.24), transparent 50%),
+              radial-gradient(circle at 80% 80%, rgba(129, 140, 248, 0.26), transparent 52%),
+              rgba(8, 12, 22, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wg-preview-badge {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--accent);
+}
+
+.wg-preview-stack {
+  width: 100%;
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.wg-prev-tile {
+  padding: 12px 15px;
+  border-radius: 14px;
+  background: rgba(12, 18, 30, 0.70);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.wg-prev-tile[hidden] { display: none !important; }
+.wg-prev-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  box-shadow: 0 0 8px var(--accent);
+}
+.wg-prev-time {
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+.wg-prev-date { font-size: 12px; color: var(--text-secondary); margin-top: 3px; }
+.wg-prev-sys-row { display: flex; justify-content: space-between; font-size: 13px; }
+.wg-prev-up { font-family: var(--font-mono); font-size: 11px; color: var(--text-tertiary); margin-top: 4px; }
+.wg-prev-note-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 0.9px; color: var(--accent); font-weight: 600; margin-bottom: 3px; }
+.wg-prev-note-txt { font-size: 12.5px; white-space: pre-wrap; color: var(--text-primary); }
+
+.wg-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.wg-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wg-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.wg-metric-pills {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.wg-mpill {
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.wg-mpill span { font-size: 10.5px; color: var(--text-tertiary); }
+.wg-mpill strong { font-family: var(--font-mono); font-size: 14px; color: var(--text-primary); }
+
+.wg-textarea {
+  height: auto !important;
+  min-height: 110px;
+  padding: 10px 12px !important;
+  resize: vertical;
+  font-family: var(--font-ui);
+}
+
+#wg-prev-clock.is-neon .wg-prev-time {
+  background: linear-gradient(135deg, #f8fafc 10%, var(--accent) 55%, var(--accent-2) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+#wg-prev-clock.is-minimal {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}

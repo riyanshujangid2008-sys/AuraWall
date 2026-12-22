@@ -123,7 +123,7 @@ fn downloads_root_dir() -> PathBuf {
     let base = std::env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
         .unwrap_or_else(std::env::temp_dir);
-    base.join("frame-rust").join("downloads")
+    base.join("AuraWall").join("downloads")
 }
 
 /// Validates and normalizes an archive entry path, blocking Zip-Slip (`..`, drive letters, roots)

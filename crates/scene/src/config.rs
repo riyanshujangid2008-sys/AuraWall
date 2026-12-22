@@ -98,7 +98,65 @@ pub struct MonitorWallpaperAssignment {
     pub property_overrides: BTreeMap<String, Value>,
 }
 
-/// Top-level persistent `frame-rust` configuration.
+/// Persistent configuration for AuraWall's lightweight desktop glass widgets overlay.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(default)]
+pub struct WidgetSettings {
+    /// Master toggle for the floating desktop widget overlay window (`false` = 0 MB RAM).
+    pub enabled: bool,
+    /// Enable live Clock & Date widget.
+    pub show_clock: bool,
+    /// Use 24-hour clock format (`false` = 12-hour AM/PM).
+    pub clock_24h: bool,
+    /// Display seconds in the clock widget.
+    pub clock_seconds: bool,
+    /// Display date beneath the clock.
+    pub clock_show_date: bool,
+    /// Visual style (`"glass"`, `"minimal"`, or `"neon"`).
+    pub clock_style: String,
+    /// Enable live System Monitor widget (CPU %, RAM GB/%, Uptime).
+    pub show_system: bool,
+    /// Enable persistent Quick Notes sticky widget.
+    pub show_notes: bool,
+    /// Note text displayed inside the Quick Notes widget.
+    pub note_text: String,
+    /// Enable Greeting badge widget.
+    pub show_greeting: bool,
+    /// Custom user display name shown in greeting (optional).
+    pub greeting_name: String,
+    /// Screen corner anchor (`"top-left"`, `"top-right"`, `"bottom-left"`, `"bottom-right"`, `"center"`).
+    pub position: String,
+    /// Overlay scale percentage (`75..=140`).
+    pub scale_percent: u32,
+    /// Frosted glass opacity percentage (`20..=95`).
+    pub opacity_percent: u32,
+    /// Pass mouse clicks straight through the widget overlay to desktop icons.
+    pub click_through: bool,
+}
+
+impl Default for WidgetSettings {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            show_clock: true,
+            clock_24h: false,
+            clock_seconds: true,
+            clock_show_date: true,
+            clock_style: "glass".to_string(),
+            show_system: true,
+            show_notes: false,
+            note_text: "Welcome to AuraWall!".to_string(),
+            show_greeting: true,
+            greeting_name: String::new(),
+            position: "top-right".to_string(),
+            scale_percent: 100,
+            opacity_percent: 70,
+            click_through: true,
+        }
+    }
+}
+
+/// Top-level persistent AuraWall configuration.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct AppSettings {
@@ -199,6 +257,9 @@ pub struct AppSettings {
     /// Currently selected named playlist ID used for rotation and Next Wallpaper (if any).
     #[serde(default)]
     pub active_playlist_id: Option<String>,
+    /// Lightweight desktop glass widgets configuration.
+    #[serde(default)]
+    pub widgets: WidgetSettings,
 }
 
 impl Default for AppSettings {
@@ -245,6 +306,7 @@ impl Default for AppSettings {
             wallpaper_display: BTreeMap::new(),
             playlists: Vec::new(),
             active_playlist_id: None,
+            widgets: WidgetSettings::default(),
         }
     }
 }
@@ -258,10 +320,10 @@ impl AppSettings {
             && !appdata.trim().is_empty()
         {
             return PathBuf::from(appdata)
-                .join("frame-rust")
+                .join("AuraWall")
                 .join("settings.json");
         }
-        PathBuf::from("frame-rust-settings.json")
+        PathBuf::from("aurawall-settings.json")
     }
 
     #[cfg(target_os = "linux")]
