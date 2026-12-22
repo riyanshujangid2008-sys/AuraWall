@@ -1407,6 +1407,20 @@ impl UiApp {
             TrayCommand::NextWallpaper => {
                 self.advance_playlist();
             }
+            TrayCommand::ToggleWidgets => {
+                self.settings.widgets.enabled = !self.settings.widgets.enabled;
+                let _ = self.settings.save(&self.config_path);
+                self.last_metrics = self.metrics_sampler.sample();
+                self.sync_widget_overlay();
+                self.push_state_to_ui(Some(UiToast {
+                    kind: "info".into(),
+                    message: if self.settings.widgets.enabled {
+                        "Desktop widgets enabled".into()
+                    } else {
+                        "Desktop widgets hidden (0 MB RAM)".into()
+                    },
+                }));
+            }
             TrayCommand::TogglePause => {
                 let next = !self.supervisor.is_paused();
                 let res = self.supervisor.set_paused(next, &self.settings);

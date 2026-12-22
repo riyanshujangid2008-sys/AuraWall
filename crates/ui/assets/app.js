@@ -525,7 +525,7 @@
 
   window.__frameReceiveState = function (snapshot) {
     if (snapshot.systemMetrics) state.systemMetrics = snapshot.systemMetrics;
-    if (snapshot.accent) applyWindowsAccent(snapshot.accent);
+    if (snapshot.accent && !localStorage.getItem("aw_theme")) applyWindowsAccent(snapshot.accent);
     state.library = snapshot.library || [];
     state.scannedRoots = snapshot.scannedRoots || [];
     state.monitors = snapshot.monitors || [];
@@ -4220,11 +4220,192 @@
     }, 1000);
   }
 
+  // ── AuraWall Theme Studio, Glass Opacity, Zen Mode, Random & Ctrl+K Palette ─
+  const AW_THEMES = ["aurora", "ember", "emerald", "violet", "silver"];
+  let cmdHiIdx = 0;
+  let cmdItems = [];
+
+  const AW_THEME_PALETTES = {
+    aurora:  { a1: "#38bdf8", a2: "#818cf8", sub: "rgba(56, 189, 248, 0.16)" },
+    ember:   { a1: "#fb923c", a2: "#f43f5e", sub: "rgba(251, 146, 60, 0.16)" },
+    emerald: { a1: "#34d399", a2: "#22d3ee", sub: "rgba(52, 211, 153, 0.16)" },
+    violet:  { a1: "#a78bfa", a2: "#f472b6", sub: "rgba(167, 139, 250, 0.16)" },
+    silver:  { a1: "#e2e8f0", a2: "#60a5fa", sub: "rgba(226, 232, 240, 0.16)" },
+  };
+  function setAwTheme(name) {
+    const theme = AW_THEMES.includes(name) ? name : "aurora";
+    const pal = AW_THEME_PALETTES[theme];
+    document.body.setAttribute("data-aw-theme", theme);
+    document.documentElement.style.setProperty("--accent", pal.a1);
+    document.documentElement.style.setProperty("--accent-2", pal.a2);
+    document.documentElement.style.setProperty("--accent-subtle", pal.sub);
+    try { localStorage.setItem("aw_theme", theme); } catch (_) {}
+    document.querySelectorAll("#aw-theme-dots .aw-tdot").forEach((b) => {
+      b.classList.toggle("is-active", b.dataset.theme === theme);
+    });
+  }
+
+  function setAwGlassOpacity(pct) {
+    const v = Math.max(10, Math.min(85, Number(pct || 24)));
+    document.documentElement.style.setProperty("--glass-a", String((v / 100).toFixed(2)));
+    document.documentElement.style.setProperty("--glass-panel", String(Math.min(0.92, (v + 5) / 100).toFixed(2)));
+    try { localStorage.setItem("aw_glass", String(v)); } catch (_) {}
+    const sl = document.getElementById("aw-glass-slider");
+    if (sl && String(sl.value) !== String(v)) sl.value = String(v);
+  }
+
+  function toggleZenMode() {
+    const active = document.body.classList.toggle("is-zen");
+    const btn = document.getElementById("btn-aw-zen");
+    if (btn) btn.classList.toggle("is-active", active);
+    try { localStorage.setItem("aw_zen", active ? "1" : "0"); } catch (_) {}
+  }
+
+  function applyRandomWallpaper() {
+    if (!state.library || state.library.length === 0) {
+      showToast("info", "No installed wallpapers yet — try Discover!");
+      return;
+    }
+    const pick = state.library[Math.floor(Math.random() * state.library.length)];
+    state.selectedKey = pick.key;
+    switchView("installed");
+    renderGrid();
+    renderInspector();
+    post({ cmd: "applyWallpaper", path: pick.path, monitor: state.settings.defaultMonitor || "default", saveDefault: true });
+    showToast("ok", `Applied random: ${pick.title || pick.id}`);
+  }
+
+  function buildCommandItems(query) {
+    const q = (query || "").trim().toLowerCase();
+    const actions = [
+      { label: "View: Installed Library", tag: "VIEW", run: () => switchView("installed") },
+      { label: "View: Discover Wallpapers", tag: "VIEW", run: () => switchView("discover") },
+      { label: "View: Favorites", tag: "VIEW", run: () => switchView("favorites") },
+      { label: "View: Desktop Widgets", tag: "VIEW", run: () => switchView("widgets") },
+      { label: "View: YouTube Import", tag: "VIEW", run: () => switchView("youtube") },
+      { label: "View: Displays", tag: "VIEW", run: () => switchView("displays") },
+      { label: "View: Settings", tag: "VIEW", run: () => switchView("settings") },
+      { label: "Action: Random Wallpaper (Surprise Me)", tag: "ACTION", run: applyRandomWallpaper },
+      { label: "Action: Toggle Zen Mode (Full Grid)", tag: "ACTION", run: toggleZenMode },
+      { label: "Action: Pause / Resume Wallpaper", tag: "ACTION", run: () => post({ cmd: "togglePause" }) },
+      { label: "Action: Mute / Unmute Audio", tag: "ACTION", run: () => post({ cmd: "toggleMute" }) },
+      { label: "Action: Next Wallpaper", tag: "ACTION", run: () => post({ cmd: "nextWallpaper" }) },
+      { label: "Action: Reload Active Wallpaper", tag: "ACTION", run: () => post({ cmd: "reloadWallpaper" }) },
+      { label: "Action: Toggle Desktop Widgets Overlay", tag: "WIDGET", run: () => {
+        const w = Object.assign({}, (state.settings && state.settings.widgets) || {});
+        w.enabled = !w.enabled;
+        post({ cmd: "updateWidgets", widgets: w });
+      }},
+      ...AW_THEMES.map((t) => ({ label: `Theme: ${t.charAt(0).toUpperCase() + t.slice(1)}`, tag: "THEME", run: () => setAwTheme(t) })),
+    ];
+    const wps = (state.library || []).slice(0, 60).map((wp) => ({
+      label: wp.title || wp.id,
+      tag: wp.wallpaperType || "WALLPAPER",
+      run: () => {
+        state.selectedKey = wp.key;
+        switchView("installed");
+        renderGrid();
+        renderInspector();
+        post({ cmd: "applyWallpaper", path: wp.path, monitor: state.settings.defaultMonitor || "default", saveDefault: true });
+      },
+    }));
+    const all = actions.concat(wps);
+    return q ? all.filter((it) => it.label.toLowerCase().includes(q) || it.tag.toLowerCase().includes(q)) : all.slice(0, 22);
+  }
+
+  function renderCmdList() {
+    const list = document.getElementById("aw-cmd-list");
+    const input = document.getElementById("aw-cmd-input");
+    if (!list) return;
+    cmdItems = buildCommandItems(input ? input.value : "");
+    cmdHiIdx = Math.max(0, Math.min(cmdHiIdx, Math.max(0, cmdItems.length - 1)));
+    list.innerHTML = "";
+    cmdItems.forEach((it, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "aw-cmd-item" + (idx === cmdHiIdx ? " is-hi" : "");
+      btn.innerHTML = `<span></span><span class="aw-cmd-tag"></span>`;
+      btn.children[0].textContent = it.label;
+      btn.children[1].textContent = it.tag;
+      btn.addEventListener("click", () => { closeCmdPalette(); it.run(); });
+      list.appendChild(btn);
+    });
+  }
+
+  function openCmdPalette() {
+    const modal = document.getElementById("aw-cmd-modal");
+    const input = document.getElementById("aw-cmd-input");
+    if (!modal || !input) return;
+    modal.hidden = false;
+    input.value = "";
+    cmdHiIdx = 0;
+    renderCmdList();
+    setTimeout(() => input.focus(), 10);
+  }
+
+  function closeCmdPalette() {
+    const modal = document.getElementById("aw-cmd-modal");
+    if (modal) modal.hidden = true;
+  }
+
+  function wireAuraWallStudio() {
+    let savedTheme = "aurora";
+    let savedGlass = 24;
+    let savedZen = false;
+    try {
+      savedTheme = localStorage.getItem("aw_theme") || "aurora";
+      savedGlass = Number(localStorage.getItem("aw_glass") || 24);
+      savedZen = localStorage.getItem("aw_zen") === "1";
+    } catch (_) {}
+    setAwTheme(savedTheme);
+    setAwGlassOpacity(savedGlass);
+    if (savedZen) {
+      document.body.classList.add("is-zen");
+      const zb = document.getElementById("btn-aw-zen");
+      if (zb) zb.classList.add("is-active");
+    }
+
+    document.querySelectorAll("#aw-theme-dots .aw-tdot").forEach((b) => {
+      b.addEventListener("click", () => setAwTheme(b.dataset.theme));
+    });
+    const sl = document.getElementById("aw-glass-slider");
+    if (sl) sl.addEventListener("input", () => setAwGlassOpacity(sl.value));
+    const rb = document.getElementById("btn-aw-random");
+    if (rb) rb.addEventListener("click", applyRandomWallpaper);
+    const zb = document.getElementById("btn-aw-zen");
+    if (zb) zb.addEventListener("click", toggleZenMode);
+    const cb = document.getElementById("btn-aw-cmd");
+    if (cb) cb.addEventListener("click", openCmdPalette);
+
+    const modal = document.getElementById("aw-cmd-modal");
+    const input = document.getElementById("aw-cmd-input");
+    if (modal) {
+      modal.addEventListener("click", (e) => { if (e.target === modal) closeCmdPalette(); });
+    }
+    if (input) {
+      input.addEventListener("input", () => { cmdHiIdx = 0; renderCmdList(); });
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") { e.preventDefault(); closeCmdPalette(); }
+        else if (e.key === "ArrowDown") { e.preventDefault(); cmdHiIdx = Math.min(cmdItems.length - 1, cmdHiIdx + 1); renderCmdList(); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); cmdHiIdx = Math.max(0, cmdHiIdx - 1); renderCmdList(); }
+        else if (e.key === "Enter" && cmdItems[cmdHiIdx]) { e.preventDefault(); const fn = cmdItems[cmdHiIdx].run; closeCmdPalette(); fn(); }
+      });
+    }
+    document.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        const m = document.getElementById("aw-cmd-modal");
+        if (m && !m.hidden) closeCmdPalette(); else openCmdPalette();
+      }
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     captureI18nDefaults();
     wireEvents();
     wireNetworkMonitor();
     wireWidgetsAndRepo();
+    wireAuraWallStudio();
     post({ cmd: "bootstrap" });
   });
 })();

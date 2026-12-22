@@ -49,13 +49,16 @@ const CMD_TOGGLE_MUTE: usize = 1002;
 const CMD_RELOAD: usize = 1003;
 const CMD_EXIT: usize = 1004;
 const CMD_NEXT_WALLPAPER: usize = 1005;
+const CMD_TOGGLE_WIDGETS: usize = 1006;
 
-// Native Windows 11 dark context menu palette (Win32 COLORREF is 0x00BBGGRR).
-const COLOR_MENU_BG: COLORREF = COLORREF(0x002B_2B2B); // #2b2b2b
-const COLOR_MENU_HOVER: COLORREF = COLORREF(0x0038_3838); // #383838
-const COLOR_MENU_SEP: COLORREF = COLORREF(0x003E_3E3E); // #3e3e3e
-const COLOR_MENU_TEXT: COLORREF = COLORREF(0x00F3_F3F3); // #f3f3f3
-const COLOR_MENU_CHECK: COLORREF = COLORREF(0x00E0_E0E0); // #e0e0e0
+// Signature AuraWall Midnight-Glass + Aurora Cyan context menu palette (Win32 COLORREF is 0x00BBGGRR).
+const COLOR_MENU_BG: COLORREF = COLORREF(0x001D_100B); // #0b101d deep midnight obsidian
+const COLOR_MENU_HOVER: COLORREF = COLORREF(0x004B_2C16); // #162c4b luminous cyan-tinted hover pill
+const COLOR_MENU_SEP: COLORREF = COLORREF(0x003D_291E); // #1e293d subtle indigo divider
+const COLOR_MENU_TEXT: COLORREF = COLORREF(0x00FB_F7F4); // #f4f7fb crisp off-white
+const COLOR_MENU_ACCENT: COLORREF = COLORREF(0x00F8_BD38); // #38bdf8 electric aurora cyan
+const COLOR_MENU_DANGER: COLORREF = COLORREF(0x0085_71FB); // #fb7185 coral rose for Exit
+const COLOR_MENU_CHECK: COLORREF = COLORREF(0x00F8_BD38); // #38bdf8 electric aurora cyan
 
 static NEXT_TRAY_CLASS_ID: AtomicUsize = AtomicUsize::new(1);
 
@@ -549,6 +552,13 @@ fn build_menu_items(
             checked: false,
             label: encode_wide(&labels.next_wallpaper),
         });
+        items.push(TrayMenuItem {
+            id: CMD_TOGGLE_WIDGETS,
+            is_separator: false,
+            is_primary: false,
+            checked: false,
+            label: encode_wide("Toggle Desktop Widgets"),
+        });
     }
     items.push(TrayMenuItem {
         id: CMD_RELOAD,
@@ -595,11 +605,13 @@ unsafe extern "system" fn tray_wnd_proc(
                 // SAFETY: `lparam` is a valid `MEASUREITEMSTRUCT` pointer supplied by Windows during `TrackPopupMenu`.
                 let mis = unsafe { &mut *mis_ptr };
                 if let Some(item) = active.items.get(mis.itemData) {
-                    mis.itemWidth = scale_px(184, active.dpi) as u32;
+                    mis.itemWidth = scale_px(214, active.dpi) as u32;
                     mis.itemHeight = if item.is_separator {
-                        scale_px(8, active.dpi) as u32
+                        scale_px(10, active.dpi) as u32
+                    } else if item.is_primary {
+                        scale_px(36, active.dpi) as u32
                     } else {
-                        scale_px(28, active.dpi) as u32
+                        scale_px(32, active.dpi) as u32
                     };
                     return LRESULT(1);
                 }
@@ -683,9 +695,9 @@ fn draw_dark_menu_item(dis: &DRAWITEMSTRUCT, active: &ActiveMenuRenderState) {
 
         let selected = (dis.itemState.0 & ODS_SELECTED.0) != 0;
         if selected {
-            let pad_x = scale_px(4, dpi);
-            let pad_y = scale_px(1, dpi);
-            let radius = scale_px(4, dpi);
+            let pad_x = scale_px(6, dpi);
+            let pad_y = scale_px(2, dpi);
+            let radius = scale_px(10, dpi);
             let old_brush = SelectObject(hdc, HGDIOBJ(active.brush_hover.0.0));
             let old_pen = SelectObject(hdc, GetStockObject(NULL_PEN));
             let _ = RoundRect(
@@ -701,8 +713,20 @@ fn draw_dark_menu_item(dis: &DRAWITEMSTRUCT, active: &ActiveMenuRenderState) {
             let _ = SelectObject(hdc, old_brush);
         }
 
-        // Standard minimal monochrome checkmark for active toggle items.
-        if item.checked {
+        // Signature aurora cyan pill dot on the primary "Open AuraWall" header item.
+        if item.is_primary {
+            let dx = rc.left + scale_px(12, dpi);
+            let dy = (rc.top + rc.bottom) / 2;
+            let bar = RECT {
+                left: dx,
+                top: dy - scale_px(6, dpi),
+                right: dx + scale_px(3, dpi),
+                bottom: dy + scale_px(6, dpi),
+            };
+            let accent_brush = OwnedBrush::solid(COLOR_MENU_ACCENT);
+            FillRect(hdc, &bar, accent_brush.0);
+        } else if item.checked {
+            // Aurora cyan checkmark for active toggle items.
             let cx = rc.left + scale_px(11, dpi);
             let cy = (rc.top + rc.bottom) / 2;
             let old_pen = SelectObject(hdc, HGDIOBJ(active.pen_check.0.0));
@@ -719,7 +743,14 @@ fn draw_dark_menu_item(dis: &DRAWITEMSTRUCT, active: &ActiveMenuRenderState) {
         };
         let old_font = SelectObject(hdc, HGDIOBJ(font.0));
         let _ = SetBkMode(hdc, TRANSPARENT);
-        let _ = SetTextColor(hdc, COLOR_MENU_TEXT);
+        let text_color = if item.is_primary {
+            COLOR_MENU_ACCENT
+        } else if item.id == CMD_EXIT {
+            COLOR_MENU_DANGER
+        } else {
+            COLOR_MENU_TEXT
+        };
+        let _ = SetTextColor(hdc, text_color);
 
         let mut text_rc = RECT {
             left: rc.left + scale_px(26, dpi),
@@ -829,6 +860,7 @@ fn show_dark_tray_menu(hwnd: HWND, state_cell: &RefCell<TraySharedState>) -> Opt
     match chosen.0 as usize {
         CMD_OPEN_UI => Some(TrayCommand::OpenUi),
         CMD_NEXT_WALLPAPER => Some(TrayCommand::NextWallpaper),
+        CMD_TOGGLE_WIDGETS => Some(TrayCommand::ToggleWidgets),
         CMD_TOGGLE_PAUSE => Some(TrayCommand::TogglePause),
         CMD_TOGGLE_MUTE => Some(TrayCommand::ToggleMute),
         CMD_RELOAD => Some(TrayCommand::Reload),
@@ -858,7 +890,7 @@ mod tests {
     #[test]
     fn dark_tray_menu_items_reflect_ui_pause_and_mute_state() {
         let items = build_menu_items(true, true, true, &TrayLabels::default());
-        assert_eq!(items.len(), 8);
+        assert_eq!(items.len(), 9);
         assert_eq!(items[0].id, CMD_OPEN_UI);
         assert!(items[0].is_primary);
         assert!(items[1].is_separator);
@@ -867,7 +899,8 @@ mod tests {
         assert_eq!(items[3].id, CMD_TOGGLE_MUTE);
         assert!(items[3].checked);
         assert_eq!(items[4].id, CMD_NEXT_WALLPAPER);
-        assert_eq!(items[7].id, CMD_EXIT);
+        assert_eq!(items[5].id, CMD_TOGGLE_WIDGETS);
+        assert_eq!(items[8].id, CMD_EXIT);
     }
 
     #[test]

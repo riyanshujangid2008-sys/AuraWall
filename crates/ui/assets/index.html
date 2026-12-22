@@ -8,6 +8,63 @@
 </head>
 <body>
   <div id="app" class="app-shell">
+    <!-- AuraWall Unique Top Floating Glass Studio Bar -->
+    <div class="aw-topbar" id="aw-topbar">
+      <div class="aw-top-left">
+        <button type="button" class="aw-cmd-btn" id="btn-aw-cmd" title="Quick Command Palette (Ctrl+K)">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="7" cy="7" r="4.6"/><path d="M10.5 10.5L13.8 13.8" stroke-linecap="round"/>
+          </svg>
+          <span>Search &amp; Commands…</span>
+          <kbd>Ctrl K</kbd>
+        </button>
+      </div>
+
+      <div class="aw-top-right">
+        <div class="aw-theme-dots" id="aw-theme-dots" title="Switch AuraWall Theme">
+          <button type="button" class="aw-tdot is-active" data-theme="aurora" style="--dot:#38bdf8" title="Aurora Cyan"></button>
+          <button type="button" class="aw-tdot" data-theme="ember" style="--dot:#fb923c" title="Sunset Ember"></button>
+          <button type="button" class="aw-tdot" data-theme="emerald" style="--dot:#34d399" title="Emerald Forest"></button>
+          <button type="button" class="aw-tdot" data-theme="violet" style="--dot:#a78bfa" title="Royal Violet"></button>
+          <button type="button" class="aw-tdot" data-theme="silver" style="--dot:#cbd5e1" title="Arctic Silver"></button>
+        </div>
+
+        <label class="aw-glass-ctrl" title="Window Glass Opacity (slide left for more see-through)">
+          <span>Glass</span>
+          <input type="range" id="aw-glass-slider" min="10" max="85" value="24" />
+        </label>
+
+        <button type="button" class="aw-pill-btn" id="btn-aw-random" title="Apply Random Wallpaper">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M2 4.5H4.5L11.5 11.5H14M12 2.5L14 4.5L12 6.5M2 11.5H4.5L6.7 9.3M9.3 6.7L11.5 4.5H14M12 9.5L14 11.5L12 13.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Random</span>
+        </button>
+
+        <button type="button" class="aw-pill-btn" id="btn-aw-zen" title="Zen Mode — hide/show Inspector for full transparent tile grid">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+            <rect x="1.8" y="2.8" width="12.4" height="10.4" rx="2"/>
+            <path d="M10 2.8V13.2" stroke-linecap="round"/>
+          </svg>
+          <span>Zen</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Spotlight-Style Command Palette (Ctrl+K) -->
+    <div class="aw-cmd-backdrop" id="aw-cmd-modal" hidden>
+      <div class="aw-cmd-box">
+        <div class="aw-cmd-input-row">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7">
+            <circle cx="7" cy="7" r="4.6"/><path d="M10.5 10.5L13.8 13.8" stroke-linecap="round"/>
+          </svg>
+          <input type="text" id="aw-cmd-input" placeholder="Jump to wallpaper, view, widget, or action…" autocomplete="off" spellcheck="false" />
+          <kbd>ESC</kbd>
+        </div>
+        <div class="aw-cmd-list" id="aw-cmd-list"></div>
+      </div>
+    </div>
+
     <!-- Modern Glassmorphic Top Navbar -->
     <header class="we-header">
       <div class="header-tab-row">

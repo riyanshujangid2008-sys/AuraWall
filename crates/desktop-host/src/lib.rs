@@ -167,17 +167,19 @@ pub enum SurfaceCompositionHint {
 /// User action triggered from the Windows system tray icon menu.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TrayCommand {
-    /// User clicked "Open frame-rust" or double-clicked the tray icon in UI mode.
+    /// User clicked "Open AuraWall" or double-clicked the tray icon in UI mode.
     OpenUi,
     /// User clicked "Next Wallpaper" in UI mode.
     NextWallpaper,
+    /// User clicked "Toggle Widgets" in UI mode.
+    ToggleWidgets,
     /// User clicked "Pause Wallpaper" / "Resume Wallpaper".
     TogglePause,
     /// User clicked "Mute Audio" / "Unmute Audio".
     ToggleMute,
     /// User clicked "Reload Wallpaper".
     Reload,
-    /// User clicked "Exit frame-rust".
+    /// User clicked "Exit AuraWall".
     Exit,
 }
 
